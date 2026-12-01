@@ -3,3 +3,7 @@ __pycache__/
 .pytest_cache/
 .ruff_cache/
 cache/
+site/node_modules/
+site/dist/
+site/.astro/
+site/.wrangler/
