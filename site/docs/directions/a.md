@@ -16,10 +16,10 @@ A 520vh track with a sticky 100vh stage, which gives 420vh of scroll, about 84vh
 | IV | 252 to 336vh | The status is stamped in rubric red: "Prohibited", labelled "Local status, as written". Grade B and the text of `GRADE_LABEL.B` follow. No causes: this is an uncapped B, and none are invented. |
 | **V (payoff)** | 336 to 420vh (slide scrubbed over 336 to 386vh, then holds) | **The Virginia rule slides over the local column on its own blue sheet:** "Local ban preempted", `PREEMPTION_TEXT` ("…may not apply as written"), Va. Code § 15.2-2316.10, the statute's quote, and all three conditions (solar-accessory storage only; stand-alone storage stays local; effective date not established). Its lower edge lies across the top of the "Prohibited" stamp. The stamp stays legible, and is neither struck through nor faded, because the rule narrows the local answer for some facilities but does not erase it. |
 
-Rendered frames: `site/docs/directions/a/shots/signature-d-frame-1..5.png` and `signature-m-frame-1..5.png`.
+Rendered frames were reviewed on 2026-11-30 and are not kept in the repository (Dustin's decision; the repository is public).
 
 Accessibility and fallbacks:
-- In source order the state layer comes before the local status. Screen readers, no-JS visitors and `prefers-reduced-motion` all get a static sheet with the state rule first (`home-*-rm-full.png`).
+- In source order the state layer comes before the local status. Screen readers, no-JS visitors and `prefers-reduced-motion` all get a static sheet with the state rule first.
 - The typed span is `aria-hidden`; a visually hidden copy carries the full quote.
 - Below the stage, one plain paragraph states what the payoff means without strengthening it, and links to every Loudoun battery storage entry.
 

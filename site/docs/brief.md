@@ -63,7 +63,7 @@ Cross-model review: Codex is over its usage limit until 2026-12-05 20:17 PST, so
 ## AI search readiness (SPEC R24)
 - Buyer prompts to win (generic, from PRD goal 1): "can I build a data center in <county>", "<county> battery storage zoning", "<county> data center zoning", "is cannabis cultivation allowed in <county>", "warehouse zoning <county>", "LP gas storage zoning <county>", "does state law preempt local <use> zoning in <state>".
 - Search/retrieval bots (always allowed): OAI-SearchBot, ChatGPT-User, Claude-SearchBot, Claude-User, Perplexity-User, Googlebot, Bingbot
-- Training bots allowed? Open question for Dustin. The data is CC-BY-4.0, so allowing GPTBot, ClaudeBot, CCBot, PerplexityBot and Google-Extended is consistent with the licence; default proposed: yes.
+- Training bots allowed? Yes (Dustin, 2026-11-30): GPTBot yes, ClaudeBot yes, CCBot yes, PerplexityBot yes, Google-Extended yes. The data is CC-BY-4.0.
 - Host bot-blocking checked (Cloudflare "Block AI bots", firewall rules): to check on the umbadvisors.com zone before launch
 - Comparison pages planned: the `/use/<use_class>` pages (every jurisdiction's status for one use) and `/state/<state>` pages are the answer-shaped comparisons.
 - Off-site signal: the GitHub repository, dataset indexes, citations by planners and journalists.
@@ -79,6 +79,7 @@ Cross-model review: Codex is over its usage limit until 2026-12-05 20:17 PST, so
 |---|---|---|
 | 2026-11-30 | Domain zoning.umbadvisors.com; UMB as maintainer in footer and /about only; site in this repo under site/; Cloudflare account holding the umbadvisors.com zone; build now, previews only (PRD v0.3.0 section 8) | Dustin |
 | 2026-11-30 | Signature scene skipped: no 3D; typographic and data-driven signature moment | Dustin |
-| | Design direction (concept sentence; addendum path) | |
-| | Product name | |
+| 2026-11-30 | Design direction A, The Register: "The site is a public register of record." `site/docs/prd-addendum-a.v0.1.0.md`, system in `site/DESIGN.md` | Dustin |
+| 2026-11-30 | Product name: open-zoning-rules (the dataset's name, no new brand) | Dustin |
+| 2026-11-30 | Training bots allowed; direction screenshots and directions B and C kept out of the public history; push and draft PR approved | Dustin |
 | 2026-11-30 | Public landing page: yes (`/`, PRD section 3), public only after phase 2b | Dustin |
