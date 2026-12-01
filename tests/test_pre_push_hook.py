@@ -1,6 +1,5 @@
 import os
 import subprocess
-import sys
 from pathlib import Path
 
 import pytest
@@ -48,7 +47,7 @@ def repo(tmp_path):
 
 def push(work, key: str | None, *refs: str, to: str = "origin", verify: bool = True):
     env = clean_env()
-    env.update(OZR_PY=sys.executable, PYTHONPATH=PIPELINE)
+    env.update(OZR_PIPELINE=PIPELINE)  # the production path: plain python3 plus pipeline/
     if key is not None:
         env["FINGERPRINT_KEY"] = key
     flags = [] if verify else ["--no-verify"]
@@ -377,5 +376,24 @@ def test_latin1_text_file_is_scanned(repo) -> None:
     (repo / "latin1.txt").write_bytes("§ 3.1 ".encode("latin-1") + TERM.encode() + b"\n")
     git(repo, "add", "latin1.txt")
     git(repo, "commit", "-qm", "latin1")
+    result = push(repo, "k")
+    assert blocked(result), result.out
+
+
+# Gemini review round 5
+
+
+def test_utf8_file_with_a_stray_nul_is_scanned(repo) -> None:
+    (repo / "ocr.txt").write_bytes(b"page 1\x00" + TERM.encode() + b"\n")
+    git(repo, "add", "ocr.txt")
+    git(repo, "commit", "-qm", "ocr")
+    result = push(repo, "k")
+    assert blocked(result), result.out
+
+
+def test_utf16_text_file_is_scanned(repo) -> None:
+    (repo / "export.txt").write_bytes(f"notes {TERM}\r\n".encode("utf-16"))
+    git(repo, "add", "export.txt")
+    git(repo, "commit", "-qm", "export")
     result = push(repo, "k")
     assert blocked(result), result.out

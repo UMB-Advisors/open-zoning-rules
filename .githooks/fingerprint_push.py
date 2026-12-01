@@ -114,8 +114,13 @@ def blob_text(mode: str, sha: str) -> str:
     if int(text("cat-file", "-s", sha).strip()) > MAX_FILE_SIZE:
         return ""
     data = git("cat-file", "blob", sha)[1]
-    if b"\0" in data:  # git's own binary test
-        return ""
+    if data[:2] in (b"\xff\xfe", b"\xfe\xff"):  # UTF-16 text, as Windows and Excel export it
+        return data.decode("utf-16", errors="replace")
+    if b"\0" in data:  # git's binary test, but valid UTF-8 with a stray NUL is text (CI reads it)
+        try:
+            return data.decode("utf-8")
+        except UnicodeDecodeError:
+            return ""
     return data.decode("utf-8", errors="replace")  # a Latin-1 byte must not hide the rest of the file
 
 

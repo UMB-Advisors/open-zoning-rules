@@ -79,3 +79,14 @@ FAILED tests/test_pre_push_hook.py::test_latin1_text_file_is_scanned - Assert...
 ```
 (`test_unfetched_pull_refs_do_not_block` passes on 25c76bb too and pins the GitHub case.)
 Against the fix, green: 33 passed. Full suite: 322 passed, 15 skipped; ruff clean. Against the real GitHub remote with no key: reaches the key check and blocks, exit 1 (refs/pull/* do not trigger a false fetch block).
+
+## Round 6: Gemini review round 5 (2026-12-01)
+Confirmed and fixed: valid UTF-8 files with a stray NUL byte (which CI reads) and UTF-16 text files were skipped as binary; the wrapper's `uv run --project` would build a full environment in a fresh worktree or fail offline, although the scan needs only the standard library. The wrapper now runs plain `python3` with the repo's `pipeline/` on the path, and the tests exercise that production path (no more `OZR_PY` override).
+
+New tests against 1b80980's scanner (with the new wrapper), red:
+```
+FAILED tests/test_pre_push_hook.py::test_utf8_file_with_a_stray_nul_is_scanned
+FAILED tests/test_pre_push_hook.py::test_utf16_text_file_is_scanned - Asserti...
+2 failed, 33 passed in 2.84s
+```
+Against the fix, green: 35 passed. Full suite: 324 passed, 15 skipped; ruff clean. Real repo through the production wrapper with no key: blocked, exit 1.
