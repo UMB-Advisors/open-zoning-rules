@@ -19,8 +19,11 @@ const Tag = mode === 'full' ? 'section' : 'div'
   {mode === 'ref' && (
     <p class="ra-state__cite">
       <a href={rule.url}>{rule.citation}</a>
-      {n > 0 && <>; subject to <a href={`#${refId}`}>conditions {roman(0)}{n > 1 ? `–${roman(n - 1)}` : ''} of the rule above</a></>}
+      {n > 0 && refId && <> · <a href={`#${refId}`}>the rule in full above</a></>}
     </p>
+  )}
+  {mode === 'ref' && n > 0 && (
+    <p class="ra-state__condrun"><span class="ra-label">Conditions</span> {rule.conditions!.map((c, i) => <>{i > 0 && ' '}<span class="ra-num">({roman(i)})</span>{c}</>)}</p>
   )}
   {mode === 'full' && (
     <>

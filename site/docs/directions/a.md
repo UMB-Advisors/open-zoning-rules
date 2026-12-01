@@ -80,21 +80,20 @@ I ran the categorical validator (`validate_palette.js`) on the status inks and i
 
 ## Known weaknesses
 
-1. **Landing rows reference the conditions instead of repeating them.** Each of the 34 Loudoun rows prints the effect tag, the full `PREEMPTION_TEXT` and the citation before its status. The rule's three conditions are printed once, in full, at the top of the page; each row links to them as "conditions i–iii of the rule above". Repeating three long conditions 34 times buried the evidence. If PRD section 3 is read as "conditions inside every cell", the row needs a compact conditions list, and the page gets longer still.
-2. **The landing page is very long** (about 26,000px at 1440), because every entry is shown in full. There is no filter or jump index beyond the status groups. The production site would want one.
-3. **The hero quote is a state statute, not a local code quote.** The release has no short, grade-B local prose quote; local evidence is mostly table rows. The statute reads like law and sets up the payoff, but the hero is not a cell.
-4. **On desktop, frames I to III leave the lower right of the sheet empty** until the stamp arrives. The outlined `R-1` column head fills some of it. On mobile the overlay text runs at 12.5 to 13px to keep all three conditions in one viewport, which is small.
-5. **The sequence is a scroll handler, not CSS scroll-driven animation.** It is about 30 lines with rAF throttling. CSS `animation-timeline` was skipped for consistent behaviour across Safari and Firefox.
-6. **There is no dark mode.** The register is paper by concept. The colour tokens are on `:root`, so dark mode is a token swap later, but it is not designed.
-7. **"Cite as" URLs name production routes** (`/j/<id>/d/<slug>#<use>`) that the prototype does not build. Only IP and Lake A link to real pages.
-8. **The hero's "1375 not published" is honest but stark** beside 704 published. Some readers will see a failure rate rather than a checks-passed signal; the copy may need a gloss.
-9. **Fonts come from Google Fonts** (prototype only). Production should self-host Newsreader and Plex Mono.
-10. **The mobile masthead wraps to three lines** on the longer breadcrumbs.
+1. **The landing page is very long** (about 29,000px at 1440). Every one of the 34 rows is a full cell display, and each repeats the Virginia rule's effect, `PREEMPTION_TEXT`, citation and all three conditions in a compact run before its local status; the rule is also printed in full at the top. That is the price of every cell standing alone. There is no filter or jump index beyond the status groups. The production site would want one.
+2. **The hero quote is a state statute, not a local code quote.** The release has no short, grade-B local prose quote; local evidence is mostly table rows. The statute reads like law and sets up the payoff, but the hero is not a cell.
+3. **On desktop, frames I to III leave the lower right of the sheet empty** until the stamp arrives. The outlined `R-1` column head fills some of it. On mobile the overlay text runs at 12.5 to 13px to keep all three conditions in one viewport, which is small.
+4. **The sequence is a scroll handler, not CSS scroll-driven animation.** It is about 30 lines with rAF throttling. CSS `animation-timeline` was skipped for consistent behaviour across Safari and Firefox.
+5. **There is no dark mode.** The register is paper by concept. The colour tokens are on `:root`, so dark mode is a token swap later, but it is not designed.
+6. **"Cite as" URLs name production routes** (`/j/<id>/d/<slug>#<use>`) that the prototype does not build. Only IP and Lake A link to real pages.
+7. **The hero's "1375 not published" is honest but stark** beside 704 published. Some readers will see a failure rate rather than a checks-passed signal; the copy may need a gloss.
+8. **Fonts come from Google Fonts** (prototype only). Production should self-host Newsreader and Plex Mono.
+9. **The mobile masthead wraps to three lines** on the longer breadcrumbs.
 
 ## Checks run (2026-11-30)
 
-- Lint: `lint-fingerprints.mjs` on all four routes. 0 fail; one warning each, `signature-scene`, which is skipped per brief.
-- `capture.mjs` at 1440x900 and 390x844 on the dev server and on a static build:
-  - axe: 0 serious or critical on all 8 captures. One moderate on landing.
-  - Console errors: 0.
+- Lint: `lint-fingerprints.mjs` on all four routes. 0 fail; the only warning, `signature-scene`, is skipped per brief.
+- `capture.mjs` at 1440x900 and 390x844, against the dev server and a static build:
+  - axe: 0 serious or critical on all 8 captures in every run. The final run has 0 violations of any impact.
+  - Console: the last three full runs were clean. Two earlier runs, one on the dev server and one on the static preview, each logged one "Failed to load resource: 404" on the mobile home capture only. Logging every response at 400 or above, and the console location, never reproduced it, so it is intermittent and unattributed.
 - `pnpm astro build` passes for the whole site.

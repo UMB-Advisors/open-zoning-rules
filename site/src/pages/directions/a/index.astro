@@ -71,8 +71,9 @@ const STEPS = [
         <span>{host(heroRule.url)}</span>
         <span>checked {(heroRule as typeof heroRule & { checked_at?: string }).checked_at}</span>
         <span>{EFFECT_WORD[heroRule.effect]}</span>
-        <span>cited by {heroCiting} published entries</span>
+        <span class="ra-hero__end">cited by {heroCiting} published entries</span>
         <span class="ra-hero__cond">Condition {roman(0)}: {heroRule.conditions?.[0]}</span>
+        {(heroRule.conditions?.length ?? 0) > 1 && <span class="ra-hero__more">{heroRule.conditions!.slice(1).map((c, i) => <>{i > 0 && ' '}Condition {roman(i + 1)}: {c}</>)}</span>}
       </figcaption>
     </figure>
     <div class="ra-hero__rely"><Reliance compact /></div>

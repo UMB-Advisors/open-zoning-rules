@@ -115,8 +115,9 @@ body.ra {
   margin-top: 26px; padding-top: 12px; border-top: 1px solid var(--ink);
   display: flex; flex-wrap: wrap; gap: 6px 0; font-family: var(--mono); font-size: 13px; color: var(--ink-2);
 }
-.ra-hero__chain > span:not(.ra-num):not(:nth-last-child(-n+2))::after { content: '→'; margin: 0 10px; color: var(--ink-3); }
+.ra-hero__chain > span:not(.ra-num):not(.ra-hero__cond):not(.ra-hero__more):not(.ra-hero__end)::after { content: '→'; margin: 0 10px; color: var(--ink-3); }
 .ra-hero__chain .ra-num { color: var(--rubric); min-width: 1.6em; }
+.ra-hero__chain .ra-hero__more { flex-basis: 100%; margin-top: 6px; padding-left: 2.3em; font-family: var(--serif); font-size: 14.5px; color: var(--ink-2); }
 .ra-hero__chain .ra-hero__cond { flex-basis: 100%; margin-top: 6px; color: var(--ink); font-family: var(--serif); font-size: 16px; font-style: italic; padding-left: 1.6em; }
 .ra-hero__rely { grid-column: 1 / span 4; align-self: end; }
 
@@ -184,6 +185,9 @@ body.ra {
 .ra-state__quote p { font-style: italic; font-size: 17px; line-height: 1.42; }
 .ra-state__src, .ra-state__cite { font-family: var(--mono); font-size: 13px; color: var(--ink-2); }
 .ra-state__src a, .ra-state__cite a { color: var(--state); }
+.ra-state__condrun { font-size: 14px; line-height: 1.45; color: var(--ink-2); }
+.ra-state__condrun .ra-label { margin-right: 6px; color: var(--state); }
+.ra-state__condrun .ra-num { min-width: 0; margin-right: 4px; color: var(--state); }
 .ra-state__conds { list-style: none; margin: 4px 0 0; padding: 0; display: grid; gap: 6px; font-size: 15px; line-height: 1.42; }
 .ra-state__conds li { display: grid; grid-template-columns: 2.2em 1fr; }
 .ra-state__conds .ra-num { color: var(--state); }
@@ -383,6 +387,7 @@ body.ra {
   .ra-hero__qm { left: -0.05em; }
   .ra-hero__chain { font-size: 12px; }
   .ra-hero__chain .ra-hero__cond { font-size: 15px; padding-left: 0; }
+  .ra-hero__chain .ra-hero__more { padding-left: 0; }
   .ra-hero__fig { order: 2; }
   .ra-hero__mast { order: 1; gap: 12px; }
   .ra-hero__rely { order: 3; }
