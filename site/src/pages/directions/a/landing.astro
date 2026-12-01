@@ -1,0 +1,72 @@
+---
+import { release } from '../../../lib/release'
+import Layout from '../../../directions/a/Layout.astro'
+import Reliance from '../../../directions/a/Reliance.astro'
+import Cell from '../../../directions/a/Cell.astro'
+import Withheld from '../../../directions/a/Withheld.astro'
+import StateLayer from '../../../directions/a/StateLayer.astro'
+import StatusMark from '../../../directions/a/StatusMark.astro'
+import { BASE, cellsFor, districtName, jurisdiction, placeName, useClassName, withheldFor } from '../../../directions/a/data'
+
+const JID = 'us-51107'
+const USE = 'battery_storage'
+const r = release()
+const j = jurisdiction(JID)
+const useName = 'Battery storage'
+const cells = cellsFor(JID, (c) => c.use_class === USE).sort((a, b) => a.district_code.localeCompare(b.district_code, 'en', { numeric: true }))
+const withheld = withheldFor(JID, (w) => w.use_class === USE).sort((a, b) => a.district_code.localeCompare(b.district_code, 'en', { numeric: true }))
+const rule = r.stateRules.find((s) => s.state === j.state && s.use_class === USE)
+const ruleEffect = cells.find((c) => c.preemption)?.preemption?.effect
+const allPreempted = cells.every((c) => c.preemption?.state_rule_id === rule?.id)
+const groups = (['permitted', 'conditional', 'prohibited', 'unlisted'] as const)
+  .map((s) => ({ s, list: cells.filter((c) => c.status === s) }))
+  .filter((g) => g.list.length > 0)
+const PAGES: Record<string, string> = { IP: `${BASE}/district-ip` }
+const heads = { permitted: 'Permitted locally', conditional: 'Conditional locally', prohibited: 'Prohibited locally, as written', unlisted: 'Unlisted locally' }
+---
+<Layout title={`${useName} zoning in ${placeName(j)}`} description={`Every published zoning entry for ${useClassName(USE).toLowerCase()} in ${placeName(j)}: the state rule first, then each district's status with its verbatim evidence, source, date and grade.`} crumb={`${j.name} / ${useName}`}>
+  <section class="ra-lhead">
+    <div class="ra-lhead__id">
+      <p class="ra-kicker">Jurisdiction × use class · {useClassName(USE)}</p>
+      <h1 class="ra-lhead__title">{useName} zoning in {placeName(j)}</h1>
+      <p class="ra-lhead__tally">
+        {cells.length} published district entries
+        {groups.map((g) => <span class="ra-lhead__t"><StatusMark status={g.s} prefix={`${g.list.length} `} /></span>)}
+        <span class="ra-lhead__t"><StatusMark status="withheld" prefix={`${withheld.length} `} /></span>
+      </p>
+    </div>
+    <Reliance compact />
+  </section>
+
+  {rule && ruleEffect && (
+    <section class="ra-lrule" aria-labelledby="state-rule-h">
+      <div class="ra-lrule__side">
+        <p class="ra-label">Read this first</p>
+        <h2 id="state-rule-h" class="ra-lrule__h">The {j.state === 'VA' ? 'Virginia' : j.state} rule {allPreempted ? `lies over every entry on this page` : 'lies over the entries marked with §'}</h2>
+      </div>
+      <StateLayer rule={rule} effect={ruleEffect} id="state-rule" headingLevel={3} />
+    </section>
+  )}
+
+  {groups.map((g) => (
+    <section class="ra-group" aria-labelledby={`g-${g.s}`}>
+      <h2 class="ra-group__h" id={`g-${g.s}`}><StatusMark status={g.s} word={false} size={22} /> {heads[g.s]} <span class="ra-group__n">{g.list.length}</span></h2>
+      {g.list.map((c) => (
+        <div class="ra-row">
+          <Cell cell={c} variant="row" headingLevel={3} id={c.districtSlug} heading={`${c.district_code} · ${c.districtName}`} stateMode="ref" stateRefId="state-rule" />
+          {PAGES[c.district_code] && <a class="ra-row__more" href={`${PAGES[c.district_code]}#${USE}`}>Every use class in {c.district_code}</a>}
+        </div>
+      ))}
+    </section>
+  ))}
+
+  {withheld.length > 0 && (
+    <section class="ra-group ra-group--withheld" aria-labelledby="g-withheld">
+      <h2 class="ra-group__h" id="g-withheld"><StatusMark status="withheld" word={false} size={22} /> Not published <span class="ra-group__n">{withheld.length}</span></h2>
+      <p class="ra-group__lede">These districts have no published answer for {useClassName(USE).toLowerCase()}. A missing answer is not permission and not a prohibition.</p>
+      <div class="ra-wgrid">
+        {withheld.map((w) => <Withheld w={w} headingLevel={3} heading={`${w.district_code} · ${districtName(j, w.district_code)}`} />)}
+      </div>
+    </section>
+  )}
+</Layout>

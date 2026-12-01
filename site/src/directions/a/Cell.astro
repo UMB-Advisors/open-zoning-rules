@@ -1,0 +1,101 @@
+---
+// One published cell, in full, as every page shows it (PRD section 3). Order: state law first,
+// then the local status, the grade and its causes, the evidence, the provenance chain, notes, history.
+import { unlistedRuleText, type Cell } from '../../lib/release'
+import StatusMark from './StatusMark.astro'
+import StateLayer from './StateLayer.astro'
+import { STATUS_WORD, citeAs, docName, host, jurisdiction, roman } from './data'
+interface Props {
+  cell: Cell; heading: string; sub?: string; id?: string
+  headingLevel?: 2 | 3; stateMode?: 'full' | 'ref'; stateRefId?: string; variant?: 'full' | 'row'
+}
+const { cell: c, heading, sub, id, headingLevel = 2, stateMode = 'full', stateRefId, variant = 'full' } = Astro.props
+const H = `h${headingLevel}`
+const j = jurisdiction(c.jurisdiction_id)
+const g = c.gradeView
+const preempted = !!(c.preemption && c.stateRule)
+const ev = c.evidence
+const labels: string[] = []
+if (c.isStale) labels.push('Stale')
+if (c.parcel_specific) labels.push('Parcel-specific: the rezoning case governs')
+if (c.code_status === 'unadopted_draft') labels.push('Unadopted draft code')
+---
+<article class:list={['ra-cell', `ra-cell--${variant}`, `is-${c.status}`]} id={id} aria-labelledby={id ? `${id}-h` : undefined}>
+  <header class="ra-cell__head">
+    <H class="ra-cell__title" id={id ? `${id}-h` : undefined}>{heading}</H>
+    {sub && <p class="ra-cell__sub">{sub}</p>}
+    <p class="ra-cell__cite"><span>Cite as</span> {citeAs(c)}</p>
+  </header>
+
+  {preempted && <StateLayer rule={c.stateRule!} effect={c.preemption!.effect} mode={stateMode} refId={stateRefId} headingLevel={headingLevel === 2 ? 3 : 4} />}
+
+  <div class="ra-cell__body">
+    <div class="ra-cell__verdict">
+      <p class="ra-label">{preempted ? 'Local status, as written' : 'Local status'}</p>
+      <p class="ra-cell__status"><StatusMark status={c.status} size={variant === 'row' ? 16 : 20} /></p>
+      {preempted && <p class="ra-cell__under">Read with the state rule above: this local status may not apply as written to facilities the rule covers.</p>}
+      {c.status === 'unlisted' && <p class="ra-cell__unlisted">{unlistedRuleText(j.unlisted_rule)}</p>}
+      {labels.length > 0 && <ul class="ra-flags" aria-label="Labels">{labels.map((l) => <li>{l}</li>)}</ul>}
+
+      <div class="ra-grade">
+        <p class="ra-grade__letter" aria-hidden="true">{g.grade}</p>
+        <div>
+          <p class="ra-grade__name">Grade {g.grade}{g.grade === 'C' && <>, unconfirmed</>}{g.published !== g.grade && <> (released as {g.published})</>}</p>
+          <p class="ra-grade__label">{g.label}</p>
+          {g.causes.length > 0 && (
+            <ul class="ra-grade__causes" aria-label="Why the grade is not higher">
+              {g.causes.map((x) => <li>{x}</li>)}
+            </ul>
+          )}
+        </div>
+      </div>
+    </div>
+
+    <div class="ra-cell__evidence">
+      <p class="ra-label">Evidence{ev.kind === 'absence' ? ', the section searched' : ev.kind === 'table' ? ', the table row' : ''}</p>
+      <blockquote class="ra-quote" cite={c.source.url}>
+        <p>{ev.quote}</p>
+        <footer>§ {ev.section}</footer>
+      </blockquote>
+      {ev.kind === 'table' && (
+        <dl class="ra-table">
+          <div><dt>Row</dt><dd>{ev.row_label}</dd></div>
+          <div><dt>Column</dt><dd>{ev.column_header}</dd></div>
+          <div><dt>Symbol</dt><dd>{ev.symbol ? ev.symbol : <span class="ra-blank">(blank cell)</span>}</dd></div>
+        </dl>
+      )}
+      {c.local_uses.length > 0 && <p class="ra-uses"><span class="ra-label">Local uses</span> {c.local_uses.join('; ')}</p>}
+      {c.definition_evidence && c.definition_evidence.length > 0 && (
+        <div class="ra-defs">
+          <p class="ra-label">Definitions</p>
+          {c.definition_evidence.map((d) => <blockquote class="ra-quote ra-quote--small"><p>{d.quote}</p><footer>§ {d.section}</footer></blockquote>)}
+        </div>
+      )}
+      {c.absence_hits && c.absence_hits.length > 0 && (
+        <div class="ra-defs">
+          <p class="ra-label">Search-term hits, explained</p>
+          <ul class="ra-hits">{c.absence_hits.map((h) => <li><strong>{h.term}</strong>: {h.reason} <q>{h.quote}</q> § {h.section}</li>)}</ul>
+        </div>
+      )}
+
+      <ol class="ra-chain" aria-label="Provenance">
+        <li><span class="ra-num">1</span><span class="k">Section</span><span class="v">{ev.section}</span></li>
+        <li><span class="ra-num">2</span><span class="k">Source</span><span class="v"><a href={c.source.url}>{docName(c.source.url)}</a> <span class="ra-host">{host(c.source.url)}</span></span></li>
+        <li><span class="ra-num">3</span><span class="k">Source date</span><span class="v">{c.source.date ?? 'date unknown'}</span></li>
+        <li><span class="ra-num">4</span><span class="k">Checked</span><span class="v">{c.checked_at}</span></li>
+        <li><span class="ra-num">5</span><span class="k">Grade</span><span class="v">{g.grade}{g.causes.length ? ` · ${g.causes.length} cause${g.causes.length > 1 ? 's' : ''} above` : ' · no cap applies'}</span></li>
+      </ol>
+
+      {c.amendments.length > 0 && (
+        <div class="ra-amend">
+          <p class="ra-label">Adopted amendments touching this entry</p>
+          {c.amendments.map((a) => (
+            <p><a href={a.source.url}>{a.id}</a>, adopted {a.dates.adopted ?? 'date unknown'}: <q>{a.quote}</q> § {a.section}</p>
+          ))}
+        </div>
+      )}
+      {c.notes && <p class="ra-notes"><span class="ra-label">Note</span> {c.notes}</p>}
+      <p class="ra-hist"><span class="ra-label">History</span> {c.history.map((h, i) => <>{i > 0 && '; '}{h.date}: {h.from ? `${STATUS_WORD[h.from]} to ` : 'entered as '}{STATUS_WORD[h.to]}</>)}</p>
+    </div>
+  </div>
+</article>
