@@ -11,8 +11,17 @@ PIPELINE = str(Path(__file__).resolve().parents[1] / "pipeline")
 TERM = "Acme Widgets"
 
 
+def clean_env() -> dict[str, str]:
+    """No inherited GIT_* variables, global or system config, or key: tests see only their own repos."""
+    env = {k: v for k, v in os.environ.items() if not k.startswith("GIT_") and k != "FINGERPRINT_KEY"}
+    env.update(GIT_CONFIG_GLOBAL=os.devnull, GIT_CONFIG_NOSYSTEM="1")
+    return env
+
+
 def git(path, *args) -> str:
-    return subprocess.run(["git", "-C", str(path), *args], check=True, capture_output=True, text=True).stdout
+    return subprocess.run(
+        ["git", "-C", str(path), *args], check=True, capture_output=True, text=True, env=clean_env()
+    ).stdout
 
 
 def commit(work, path: str, content: str, message: str) -> None:
@@ -26,8 +35,8 @@ def commit(work, path: str, content: str, message: str) -> None:
 def repo(tmp_path):
     remote = tmp_path / "remote.git"
     work = tmp_path / "work"
-    subprocess.run(["git", "init", "-q", "--bare", str(remote)], check=True)
-    subprocess.run(["git", "init", "-q", "-b", "main", str(work)], check=True)
+    subprocess.run(["git", "init", "-q", "--bare", str(remote)], check=True, env=clean_env())
+    subprocess.run(["git", "init", "-q", "-b", "main", str(work)], check=True, env=clean_env())
     git(work, "config", "user.email", "t@example.org")
     git(work, "config", "user.name", "t")
     git(work, "config", "core.hooksPath", str(HOOK.parent))
@@ -37,13 +46,14 @@ def repo(tmp_path):
     return work
 
 
-def push(work, key: str | None, *refs: str):
-    env = {k: v for k, v in os.environ.items() if k != "FINGERPRINT_KEY"}
-    env.update(OZR_PY=sys.executable, PYTHONPATH=PIPELINE, GIT_CONFIG_GLOBAL=os.devnull, GIT_CONFIG_NOSYSTEM="1")
+def push(work, key: str | None, *refs: str, to: str = "origin", verify: bool = True):
+    env = clean_env()
+    env.update(OZR_PY=sys.executable, PYTHONPATH=PIPELINE)
     if key is not None:
         env["FINGERPRINT_KEY"] = key
+    flags = [] if verify else ["--no-verify"]
     result = subprocess.run(
-        ["git", "-C", str(work), "push", "origin", *(refs or ("main",))], capture_output=True, text=True, env=env
+        ["git", "-C", str(work), "push", *flags, to, *(refs or ("main",))], capture_output=True, text=True, env=env
     )
     result.out = result.stdout + result.stderr
     return result
@@ -156,8 +166,8 @@ def test_deleting_a_remote_branch_is_allowed(repo) -> None:
 
 def test_repo_without_fingerprints_needs_no_key(tmp_path) -> None:
     remote, work = tmp_path / "r.git", tmp_path / "w"
-    subprocess.run(["git", "init", "-q", "--bare", str(remote)], check=True)
-    subprocess.run(["git", "init", "-q", "-b", "main", str(work)], check=True)
+    subprocess.run(["git", "init", "-q", "--bare", str(remote)], check=True, env=clean_env())
+    subprocess.run(["git", "init", "-q", "-b", "main", str(work)], check=True, env=clean_env())
     for args in (
         ("config", "user.email", "t@example.org"),
         ("config", "user.name", "t"),
@@ -167,4 +177,72 @@ def test_repo_without_fingerprints_needs_no_key(tmp_path) -> None:
         git(work, *args)
     commit(work, "a.txt", "a\n", "a")
     result = push(work, None)
+    assert result.returncode == 0, result.out
+
+
+# Gemini review round 2
+
+
+def test_added_line_starting_with_plus_plus_is_scanned(repo) -> None:
+    commit(repo, "notes.md", f"++ {TERM}\n", "notes")
+    commit(repo, "notes.md", "nothing\n", "tidy")
+    result = push(repo, "k")
+    assert blocked(result), result.out
+
+
+def test_carriage_return_inside_an_added_line_is_scanned(repo) -> None:
+    (repo / "cr.txt").write_bytes(f"header\r{TERM}\n".encode())
+    git(repo, "add", "cr.txt")
+    git(repo, "commit", "-qm", "cr")
+    commit(repo, "cr.txt", "nothing\n", "tidy")
+    result = push(repo, "k")
+    assert blocked(result), result.out
+
+
+def test_path_containing_a_term_blocks_without_printing_it(repo) -> None:
+    git(repo, "mv", "sample.txt", "acme-widgets.txt")
+    git(repo, "commit", "-qm", "rename")
+    result = push(repo, "k")
+    assert blocked(result), result.out
+    assert "acme-widgets" not in result.out
+
+
+def test_nested_annotated_tag_messages_are_scanned(repo) -> None:
+    assert push(repo, "k").returncode == 0
+    git(repo, "tag", "-a", "inner", "-m", f"for {TERM}")
+    git(repo, "tag", "-a", "outer", "inner", "-m", "v1")
+    result = push(repo, "k", "outer")
+    assert blocked(result), result.out
+
+
+def test_author_email_is_scanned(repo) -> None:
+    (repo / "sample.txt").write_text("ordinary\n")
+    git(repo, "commit", "-qam", "clean", "--author", "Jane <jane@acme-widgets.example>")
+    result = push(repo, "k")
+    assert blocked(result), result.out
+
+
+def test_term_wrapped_across_a_line_break_is_scanned(repo) -> None:
+    commit(repo, "sample.txt", "ordinary\n", "we met Acme\nWidgets yesterday")
+    result = push(repo, "k")
+    assert blocked(result), result.out
+
+
+def test_branch_without_policy_pushed_from_itself_to_a_url_is_still_checked(repo, tmp_path) -> None:
+    git(repo, "switch", "-qc", "nopolicy")
+    git(repo, "rm", "-q", "policy/fingerprints.txt")
+    git(repo, "commit", "-qm", "drop policy")
+    commit(repo, "y.txt", f"{TERM}\n", "leak")
+    other = tmp_path / "other.git"
+    subprocess.run(["git", "init", "-q", "--bare", str(other)], check=True, env=clean_env())
+    result = push(repo, "k", "nopolicy", to=str(other))
+    assert blocked(result), result.out
+
+
+def test_commits_already_on_the_remote_are_not_rescanned(repo) -> None:
+    commit(repo, "notes.txt", f"{TERM}\n", "old leak")
+    commit(repo, "notes.txt", "nothing\n", "tidy")
+    assert push(repo, "k", verify=False).returncode == 0  # seeded past the hook
+    commit(repo, "sample.txt", "more ordinary\n", "more")
+    result = push(repo, "k")
     assert result.returncode == 0, result.out

@@ -36,3 +36,19 @@ FAILED tests/test_pre_push_hook.py::test_branch_that_empties_the_policy_is_still
 (`test_clean_push_with_key_passes` now also asserts the scan reported "fingerprints ok", which the first hook never printed.)
 
 Against the redesign, green: 13 passed. Full suite: 302 passed, 15 skipped; ruff clean. Against the real repo with no key: blocked, exit 1.
+
+## Round 3: Gemini review round 2 (2026-12-01)
+Confirmed and fixed: a git fatal error read as "no policy" (fail open); added lines starting with `++` and text after `\r` or `\f` in an added line went unscanned; paths, nested tag objects and author or committer fields were never scanned; a term wrapped across a line break was missed; a branch without the policy pushed from itself to a URL skipped the scan; submodule entries crashed the tree scan; tests inherited GIT_* variables and global config.
+
+New tests against the round-2 hook (eba9ba5), red:
+```
+FAILED tests/test_pre_push_hook.py::test_added_line_starting_with_plus_plus_is_scanned
+FAILED tests/test_pre_push_hook.py::test_carriage_return_inside_an_added_line_is_scanned
+FAILED tests/test_pre_push_hook.py::test_path_containing_a_term_blocks_without_printing_it
+FAILED tests/test_pre_push_hook.py::test_nested_annotated_tag_messages_are_scanned
+FAILED tests/test_pre_push_hook.py::test_author_email_is_scanned - AssertionE...
+FAILED tests/test_pre_push_hook.py::test_term_wrapped_across_a_line_break_is_scanned
+FAILED tests/test_pre_push_hook.py::test_branch_without_policy_pushed_from_itself_to_a_url_is_still_checked
+7 failed, 14 passed in 1.56s
+```
+Against the fix, green: 21 passed. Full suite: 310 passed, 15 skipped; ruff clean. Against the real repo with no key: blocked, exit 1.

@@ -11,5 +11,5 @@ fi
 if [ -n "${OZR_PY:-}" ]; then
   exec "$OZR_PY" "$helper" "$@"
 fi
-top=$(git rev-parse --show-toplevel) || exit 1
+top=$(git rev-parse --show-toplevel) || { echo "pre-push: blocked: not inside a work tree, cannot run the fingerprint scan" >&2; exit 1; }
 exec uv run --quiet --project "$top" python "$helper" "$@"
