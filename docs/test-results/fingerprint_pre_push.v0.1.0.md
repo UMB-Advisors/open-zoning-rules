@@ -52,3 +52,17 @@ FAILED tests/test_pre_push_hook.py::test_branch_without_policy_pushed_from_itsel
 7 failed, 14 passed in 1.56s
 ```
 Against the fix, green: 21 passed. Full suite: 310 passed, 15 skipped; ruff clean. Against the real repo with no key: blocked, exit 1.
+
+## Round 4: Gemini review round 3 (2026-12-01)
+Confirmed and fixed: a term formed across an existing and a new line, or exposed by deleting a line between, went unscanned (changed files are now scanned whole after each commit, which also caps size, skips binaries and avoids path quoting); a clone that had not fetched the remote passed as "no fingerprints configured" (now blocked with "git fetch"); a symlinked policy file counted as a policy; non-commit remote tips could crash the policy load; one error message printed a ref name.
+
+New tests against 688c6f4, red:
+```
+FAILED tests/test_pre_push_hook.py::test_term_formed_across_an_existing_and_a_new_line_is_scanned
+FAILED tests/test_pre_push_hook.py::test_term_exposed_by_a_deletion_is_scanned
+FAILED tests/test_pre_push_hook.py::test_symlinked_policy_blocks_the_push - A...
+FAILED tests/test_pre_push_hook.py::test_unfetched_remote_without_local_policy_blocks
+4 failed, 25 passed in 2.23s
+```
+(The other 4 new tests pass on 688c6f4 too: those behaviours were already right and are now pinned.)
+Against the fix, green: 29 passed. Full suite: 318 passed, 15 skipped; ruff clean. Against the real repo with no key: blocked, exit 1.

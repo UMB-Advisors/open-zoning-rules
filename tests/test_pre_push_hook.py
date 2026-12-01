@@ -110,7 +110,7 @@ def test_term_added_then_removed_before_the_tip_blocks_the_push(repo) -> None:
     commit(repo, "notes.txt", "nothing here\n", "tidy notes")
     result = push(repo, "k")
     assert blocked(result), result.out
-    assert "adds notes.txt" in result.out
+    assert "writes notes.txt" in result.out
 
 
 def test_new_branch_after_main_is_on_the_remote(repo) -> None:
@@ -246,3 +246,82 @@ def test_commits_already_on_the_remote_are_not_rescanned(repo) -> None:
     commit(repo, "sample.txt", "more ordinary\n", "more")
     result = push(repo, "k")
     assert result.returncode == 0, result.out
+
+
+# Gemini review round 3
+
+
+def test_term_formed_across_an_existing_and_a_new_line_is_scanned(repo) -> None:
+    commit(repo, "notes.txt", "Acme\n", "start")
+    commit(repo, "notes.txt", "Acme\nWidgets\n", "append")
+    git(repo, "rm", "-q", "notes.txt")
+    git(repo, "commit", "-qm", "drop")
+    result = push(repo, "k")
+    assert blocked(result), result.out
+
+
+def test_term_exposed_by_a_deletion_is_scanned(repo) -> None:
+    commit(repo, "notes.txt", "Acme\nplaceholder\nWidgets\n", "start")
+    commit(repo, "notes.txt", "Acme\nWidgets\n", "delete a line")
+    git(repo, "rm", "-q", "notes.txt")
+    git(repo, "commit", "-qm", "drop")
+    result = push(repo, "k")
+    assert blocked(result), result.out
+
+
+def test_path_added_then_removed_before_the_tip_is_scanned(repo) -> None:
+    commit(repo, "docs/acme-widgets/keep.txt", "x\n", "add")
+    git(repo, "rm", "-q", "-r", "docs")
+    git(repo, "commit", "-qm", "drop")
+    result = push(repo, "k")
+    assert blocked(result), result.out
+    assert "acme-widgets" not in result.out
+
+
+def test_ref_name_with_a_term_is_blocked_and_not_printed(repo) -> None:
+    assert push(repo, "k").returncode == 0
+    git(repo, "branch", "acme-widgets-notes")
+    result = push(repo, "k", "acme-widgets-notes")
+    assert result.returncode != 0
+    assert "acme-widgets" not in result.out.split("To ")[0]
+
+
+def test_submodule_entry_does_not_crash_a_clean_push(repo) -> None:
+    git(repo, "update-index", "--add", "--cacheinfo", f"160000,{'1' * 40},vendor/lib")
+    git(repo, "commit", "-qm", "submodule")
+    result = push(repo, "k")
+    assert result.returncode == 0, result.out
+
+
+def test_symlinked_policy_blocks_the_push(repo) -> None:
+    (repo / "policy" / "fingerprints.txt").unlink()
+    (repo / "policy" / "fingerprints.txt").symlink_to("elsewhere.txt")
+    git(repo, "add", "policy/fingerprints.txt")
+    git(repo, "commit", "-qm", "symlink policy")
+    result = push(repo, "k")
+    assert result.returncode != 0
+    assert "regular file" in result.out
+
+
+def test_unfetched_remote_without_local_policy_blocks(repo, tmp_path) -> None:
+    assert push(repo, "k").returncode == 0
+    fresh = tmp_path / "fresh"
+    subprocess.run(["git", "init", "-q", "-b", "side", str(fresh)], check=True, env=clean_env())
+    for args in (
+        ("config", "user.email", "t@example.org"),
+        ("config", "user.name", "t"),
+        ("config", "core.hooksPath", str(HOOK.parent)),
+        ("remote", "add", "origin", str(tmp_path / "remote.git")),
+    ):
+        git(fresh, *args)
+    commit(fresh, "z.txt", f"{TERM}\n", "leak")
+    result = push(fresh, "k", "side")
+    assert result.returncode != 0
+    assert "git fetch" in result.out
+
+
+def test_key_reference_that_is_not_op_blocks(repo) -> None:
+    git(repo, "config", "ozr.fingerprintKeyRef", "file:///tmp/key")
+    result = push(repo, None)
+    assert result.returncode != 0
+    assert "op://" in result.out

@@ -6,9 +6,10 @@ printed, and neither is a path or ref name that contains one.
 
 Scanned, per pushed ref: the ref name; every annotated tag object in the chain; for every commit
 the remote does not already have (measured against `git ls-remote`), its full commit object
-(author, committer, message), every path it adds or renames, and every line it adds; and at the
+(author, committer, message) and every file it writes, path and content; and at the
 tip, every tracked path and file. Texts are scanned whole, so a term wrapped across a line break
-still matches. Digests are the union of policy/fingerprints.txt at every pushed commit, HEAD, local
+still matches. Each changed file is scanned whole as it stands after the commit.
+Digests are the union of policy/fingerprints.txt at every pushed commit, HEAD, local
 main, every remote-tracking main and every live remote tip present locally, so an old branch or a
 commit that edits the policy cannot drop a fingerprint.
 """
@@ -47,19 +48,28 @@ def commit_of(rev: str) -> str | None:
 
 
 def existing(shas: set[str]) -> list[str]:
-    """The subset of shas whose objects exist locally (one batch call)."""
+    """The subset of shas that are commits present locally (one batch call); ls-remote also lists
+    the peeled commit of every annotated tag, so tags are covered."""
     if not shas:
         return []
     out = text("cat-file", "--batch-check=%(objectname) %(objecttype)", stdin="\n".join(sorted(shas)) + "\n")
-    return [line.split()[0] for line in out.splitlines() if not line.endswith(" missing")]
+    return [line.split()[0] for line in out.splitlines() if line.endswith(" commit")]
+
+
+def missing(shas: set[str]) -> list[str]:
+    """The subset of shas with no object in this clone (one batch call)."""
+    if not shas:
+        return []
+    out = text("cat-file", "--batch-check=%(objectname) %(objecttype)", stdin="\n".join(sorted(shas)) + "\n")
+    return [line.split()[0] for line in out.splitlines() if line.endswith(" missing")]
 
 
 def digests_at(commit: str) -> set[str]:
     entry = text("ls-tree", "--end-of-options", commit, "--", POLICY).split()
     if not entry:
         return set()
-    if entry[1] != "blob":
-        raise RuntimeError(f"{POLICY} at {commit[:12]} is not a file")
+    if entry[0] not in ("100644", "100755") or entry[1] != "blob":
+        raise RuntimeError(f"{POLICY} at {commit[:12]} is not a regular file")
     lines = git("cat-file", "blob", entry[2])[1].decode("utf-8").split("\n")
     return {line.strip().lower() for line in lines if line.strip() and not line.lstrip().startswith("#")}
 
@@ -80,24 +90,33 @@ def load_key() -> str:
     return ""
 
 
-def added_by(commit: str) -> tuple[list[str], dict[str, str]]:
-    """Paths a commit adds or renames to, and the lines it adds per path (merges: against the first parent)."""
+def changed_files(commit: str):
+    """(path, text) for every file the commit adds, copies, modifies, renames or retypes, scanned whole
+    as it stands after the commit (merges: against the first parent). Raw -z output: no path quoting."""
     parents = text("rev-list", "--parents", "-n", "1", commit).split()[1:]
     base = [parents[0]] if parents else ["--root"]
-    names = text("diff-tree", "-r", "-z", "--name-only", "--diff-filter=ACRT", "-M", *base, commit).split("\0")
-    patch = text("diff-tree", "-p", "-U0", "--text", "--no-color", "--no-ext-diff", "-r", *base, commit)
-    lines: dict[str, list[str]] = {}
-    path, in_hunk = "", False
-    for line in patch.split("\n"):  # diffs delimit records by \n only; \r or \f inside a line is content
-        if line.startswith("diff --git "):
-            in_hunk = False
-        elif not in_hunk and line.startswith("+++ "):
-            path = line[6:] if line.startswith("+++ b/") else line[4:]
-        elif line.startswith("@@"):
-            in_hunk = True
-        elif in_hunk and line.startswith("+"):
-            lines.setdefault(path, []).append(line[1:])
-    return [n for n in names if n and n != commit], {p: "\n".join(v) for p, v in lines.items()}
+    raw = git("diff-tree", "-r", "-z", "--no-commit-id", "--diff-filter=ACMRT", "-M", *base, commit)[1]
+    fields = raw.decode("utf-8", errors="replace").split("\0")
+    i = 0
+    while i < len(fields) and fields[i]:
+        meta = fields[i].lstrip(":").split()
+        _old_mode, new_mode, _old_sha, new_sha, status = meta
+        paths = 2 if status[0] in "RC" else 1
+        name = fields[i + paths]
+        i += 1 + paths
+        yield name, blob_text(new_mode, new_sha)
+
+
+def blob_text(mode: str, sha: str) -> str:
+    """A regular file's UTF-8 text up to MAX_FILE_SIZE; empty for symlinks, gitlinks, binaries and big files."""
+    if mode not in ("100644", "100755"):
+        return ""
+    if int(text("cat-file", "-s", sha).strip()) > MAX_FILE_SIZE:
+        return ""
+    try:
+        return git("cat-file", "blob", sha)[1].decode("utf-8")
+    except UnicodeDecodeError:
+        return ""
 
 
 def tree_files(commit: str):
@@ -107,14 +126,8 @@ def tree_files(commit: str):
         if not entry:
             continue
         meta, name = entry.split("\t", 1)
-        _mode, kind, sha, size = meta.split()
-        content = ""
-        if kind == "blob" and int(size) <= MAX_FILE_SIZE:
-            try:
-                content = git("cat-file", "blob", sha)[1].decode("utf-8")
-            except UnicodeDecodeError:
-                content = ""
-        yield name, content
+        mode, _kind, sha, _size = meta.split()
+        yield name, blob_text(mode, sha)
 
 
 def main(argv: list[str]) -> int:
@@ -134,7 +147,7 @@ def main(argv: list[str]) -> int:
     for lsha, rref in pushes:
         target = commit_of(lsha)
         if target is None:
-            raise RuntimeError(f"{rref} does not point at a commit")
+            raise RuntimeError("a pushed ref does not point at a commit")
         targets[rref] = target
     new: dict[str, list[str]] = {
         rref: text("rev-list", "--stdin", stdin="\n".join([t, "--not", *known]) + "\n").split()
@@ -151,6 +164,13 @@ def main(argv: list[str]) -> int:
     for c in policy_revs:
         digests |= digests_at(c)
     if not digests:
+        if missing(live):
+            print(
+                "pre-push: blocked: the remote has commits this clone has not fetched, so its policy cannot be"
+                " checked. Run git fetch and push again.",
+                file=sys.stderr,
+            )
+            return 1
         print("pre-push: no fingerprints configured")
         return 0
     key = load_key()
@@ -183,12 +203,9 @@ def main(argv: list[str]) -> int:
             short = commit[:12]
             if hit(text("cat-file", "-p", commit)):
                 hits.append(f"{label}: commit {short} (author, committer or message): fingerprint hit")
-            names, added = added_by(commit)
-            if any(hit(name) for name in names):
-                hits.append(f"{label}: commit {short} adds a path that contains a term: fingerprint hit")
-            for path, body in added.items():
-                if hit(body):
-                    hits.append(f"{label}: commit {short} adds {where(path)}: fingerprint hit")
+            for path, body in changed_files(commit):
+                if hit(path) or hit(body):
+                    hits.append(f"{label}: commit {short} writes {where(path)}: fingerprint hit")
         for name, body in tree_files(targets[rref]):
             if hit(name) or hit(body):
                 hits.append(f"{label}: {where(name)}: fingerprint hit")
