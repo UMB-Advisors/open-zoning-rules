@@ -108,15 +108,15 @@ def changed_files(commit: str):
 
 
 def blob_text(mode: str, sha: str) -> str:
-    """A regular file's UTF-8 text up to MAX_FILE_SIZE; empty for symlinks, gitlinks, binaries and big files."""
-    if mode not in ("100644", "100755"):
+    """A file's or symlink target's text up to MAX_FILE_SIZE; empty for gitlinks, binaries and big files."""
+    if mode not in ("100644", "100755", "120000"):  # 120000: a symlink's target path is published too
         return ""
     if int(text("cat-file", "-s", sha).strip()) > MAX_FILE_SIZE:
         return ""
-    try:
-        return git("cat-file", "blob", sha)[1].decode("utf-8")
-    except UnicodeDecodeError:
+    data = git("cat-file", "blob", sha)[1]
+    if b"\0" in data:  # git's own binary test
         return ""
+    return data.decode("utf-8", errors="replace")  # a Latin-1 byte must not hide the rest of the file
 
 
 def tree_files(commit: str):
@@ -140,8 +140,19 @@ def main(argv: list[str]) -> int:
     git("rev-parse", "--git-dir")  # raises unless the hook is inside the repository being pushed
 
     # what the remote really has now, not a possibly stale remote-tracking ref
-    live = {line.split()[0] for line in text("ls-remote", "--", url).splitlines() if line.strip()}
+    advertised = [line.split("\t") for line in text("ls-remote", "--", url).splitlines() if "\t" in line]
+    live = {sha for sha, _ref in advertised}
     known = existing(live)
+    # the remote's policy lives on its HEAD and main; a clone that has not fetched them cannot know it
+    # (other advertised refs, such as GitHub's refs/pull/*, are never fetched and are not required)
+    policy_tips = {sha for sha, ref in advertised if ref in ("HEAD", "refs/heads/main")}
+    if missing(policy_tips):
+        print(
+            "pre-push: blocked: the remote's main has commits this clone has not fetched, so its policy cannot"
+            " be checked. Run git fetch and push again.",
+            file=sys.stderr,
+        )
+        return 1
 
     targets: dict[str, str] = {}
     for lsha, rref in pushes:
@@ -154,7 +165,7 @@ def main(argv: list[str]) -> int:
         for rref, t in targets.items()
     }
 
-    policy_revs = {*targets.values(), *(c for cs in new.values() for c in cs), *known}
+    policy_revs = {*targets.values(), *(c for cs in new.values() for c in cs), *known, *existing(policy_tips)}
     for rev in ["HEAD", "refs/heads/main", *text("for-each-ref", "--format=%(refname)", "refs/remotes/").split()]:
         if rev == "HEAD" or rev == "refs/heads/main" or rev.endswith("/main"):
             c = commit_of(rev)
@@ -164,13 +175,6 @@ def main(argv: list[str]) -> int:
     for c in policy_revs:
         digests |= digests_at(c)
     if not digests:
-        if missing(live):
-            print(
-                "pre-push: blocked: the remote has commits this clone has not fetched, so its policy cannot be"
-                " checked. Run git fetch and push again.",
-                file=sys.stderr,
-            )
-            return 1
         print("pre-push: no fingerprints configured")
         return 0
     key = load_key()

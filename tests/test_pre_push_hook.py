@@ -325,3 +325,57 @@ def test_key_reference_that_is_not_op_blocks(repo) -> None:
     result = push(repo, None)
     assert result.returncode != 0
     assert "op://" in result.out
+
+
+# Gemini review round 4
+
+
+def clone(src_remote, dest) -> None:
+    subprocess.run(["git", "clone", "-q", "-b", "main", str(src_remote), str(dest)], check=True, env=clean_env())
+    for args in (
+        ("config", "user.email", "t@example.org"),
+        ("config", "user.name", "t"),
+        ("config", "core.hooksPath", str(HOOK.parent)),
+    ):
+        git(dest, *args)
+
+
+def test_stale_local_policy_with_unfetched_remote_main_blocks(repo, tmp_path) -> None:
+    assert push(repo, "k").returncode == 0
+    other = tmp_path / "other"
+    clone(tmp_path / "remote.git", other)
+    commit(other, "policy/fingerprints.txt", digest(TERM, "k") + "\n" + digest("Beta Corp", "k") + "\n", "add B")
+    assert push(other, "k").returncode == 0
+    git(repo, "switch", "-qc", "b")
+    commit(repo, "b.txt", "met Beta Corp\n", "leak B")
+    result = push(repo, "k", "b")
+    assert result.returncode != 0
+    assert "git fetch" in result.out
+
+
+def test_unfetched_pull_refs_do_not_block(repo, tmp_path) -> None:
+    assert push(repo, "k").returncode == 0
+    other = tmp_path / "other"
+    clone(tmp_path / "remote.git", other)
+    git(other, "switch", "-qc", "pr")
+    commit(other, "p.txt", "ordinary\n", "pr")
+    assert push(other, "k", "pr:refs/pull/1/head").returncode == 0
+    commit(repo, "sample.txt", "more ordinary\n", "more")
+    result = push(repo, "k")
+    assert result.returncode == 0, result.out
+
+
+def test_symlink_target_with_a_term_is_scanned(repo) -> None:
+    (repo / "ref").symlink_to("private/acme-widgets/notes.md")
+    git(repo, "add", "ref")
+    git(repo, "commit", "-qm", "link")
+    result = push(repo, "k")
+    assert blocked(result), result.out
+
+
+def test_latin1_text_file_is_scanned(repo) -> None:
+    (repo / "latin1.txt").write_bytes("§ 3.1 ".encode("latin-1") + TERM.encode() + b"\n")
+    git(repo, "add", "latin1.txt")
+    git(repo, "commit", "-qm", "latin1")
+    result = push(repo, "k")
+    assert blocked(result), result.out

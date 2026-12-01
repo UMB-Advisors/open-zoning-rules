@@ -66,3 +66,16 @@ FAILED tests/test_pre_push_hook.py::test_unfetched_remote_without_local_policy_b
 ```
 (The other 4 new tests pass on 688c6f4 too: those behaviours were already right and are now pinned.)
 Against the fix, green: 29 passed. Full suite: 318 passed, 15 skipped; ruff clean. Against the real repo with no key: blocked, exit 1.
+
+## Round 5: Gemini review round 4 (2026-12-01)
+Confirmed and fixed: a clone with an older non-empty policy missed fingerprints added on an unfetched remote main (the remote's HEAD and main must now be present locally, whatever the local policy); symlink targets were never scanned; one non-UTF-8 byte hid a whole text file; requiring every advertised ref locally would have blocked forever on GitHub's never-fetched refs/pull/*.
+
+New tests against 25c76bb, red:
+```
+FAILED tests/test_pre_push_hook.py::test_stale_local_policy_with_unfetched_remote_main_blocks
+FAILED tests/test_pre_push_hook.py::test_symlink_target_with_a_term_is_scanned
+FAILED tests/test_pre_push_hook.py::test_latin1_text_file_is_scanned - Assert...
+3 failed, 30 passed in 2.51s
+```
+(`test_unfetched_pull_refs_do_not_block` passes on 25c76bb too and pins the GitHub case.)
+Against the fix, green: 33 passed. Full suite: 322 passed, 15 skipped; ruff clean. Against the real GitHub remote with no key: reaches the key check and blocks, exit 1 (refs/pull/* do not trigger a false fetch block).
