@@ -1,0 +1,22 @@
+#!/bin/sh
+# Pre-push: block a push that would publish a private fingerprint (ozr.fingerprints terms).
+# CI runs the same check, but only after the content is public. All scanning is in
+# fingerprint_push.py beside this file; any failure there blocks the push (fail closed).
+# The scan needs only the standard library and the repo's pipeline/ozr package, so it runs on
+# plain python3 without building an environment. Install and key setup: docs/fingerprint-hook.md
+helper="$(dirname "$0")/fingerprint_push.py"
+if [ ! -f "$helper" ]; then
+  echo "pre-push: blocked: $helper is missing; reinstall the hook (docs/fingerprint-hook.md)" >&2
+  exit 1
+fi
+top=$(git rev-parse --show-toplevel 2>/dev/null) || top=
+common=$(git rev-parse --path-format=absolute --git-common-dir 2>/dev/null) || common=
+pipeline=
+for dir in "${OZR_PIPELINE:-}" "${top:+$top/pipeline}" "${common:+$(dirname "$common")/pipeline}"; do
+  if [ -n "$dir" ] && [ -f "$dir/ozr/fingerprints.py" ]; then pipeline=$dir; break; fi
+done
+if [ -z "$pipeline" ]; then
+  echo "pre-push: blocked: cannot find pipeline/ozr/fingerprints.py for the fingerprint scan" >&2
+  exit 1
+fi
+PYTHONPATH="$pipeline" exec "${OZR_PY:-python3}" "$helper" "$@"
