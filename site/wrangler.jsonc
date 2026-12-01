@@ -1,0 +1,11 @@
+// Static Astro build served as Worker static assets (site/docs/brief.md, hosting deviation).
+// No public URL before the phase 2b launch gate: workers_dev is off and there is no route.
+// Preview URLs are on and must be covered by the account's Cloudflare Access policy for
+// Workers preview URLs before the first upload (they are public by default).
+{
+  "name": "open-zoning-rules-site",
+  "compatibility_date": "2025-09-01",
+  "assets": { "directory": "./dist", "not_found_handling": "404-page" },
+  "workers_dev": false,
+  "preview_urls": true
+}
