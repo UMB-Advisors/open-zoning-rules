@@ -21,3 +21,18 @@ The one pass is the clean push, which needs no hook.
 5 passed in 0.32s
 ```
 Full suite: 294 passed, 15 skipped; ruff check and format clean.
+
+## Round 2: Gemini review (2026-12-01)
+Gemini found that content added and removed before the tip, annotated tag messages, and branches that empty the policy were never scanned, and that errors, stdin and an inherited GIT_DIR could fail open. The hook was redesigned (`.githooks/fingerprint_push.py`, scanning git objects) and the suite grew to 13 tests.
+
+New tests against the first hook (c366241), red:
+```
+FAILED tests/test_pre_push_hook.py::test_clean_push_with_key_passes - Asserti...
+FAILED tests/test_pre_push_hook.py::test_term_added_then_removed_before_the_tip_blocks_the_push
+FAILED tests/test_pre_push_hook.py::test_annotated_tag_message_blocks_the_push
+FAILED tests/test_pre_push_hook.py::test_branch_that_empties_the_policy_is_still_checked
+4 failed, 9 passed in 1.08s
+```
+(`test_clean_push_with_key_passes` now also asserts the scan reported "fingerprints ok", which the first hook never printed.)
+
+Against the redesign, green: 13 passed. Full suite: 302 passed, 15 skipped; ruff clean. Against the real repo with no key: blocked, exit 1.
