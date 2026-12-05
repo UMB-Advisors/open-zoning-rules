@@ -267,3 +267,11 @@ describe('review: coverage counts duplicate release rows', () => {
   })
 })
 
+describe('review: the reliance notice must be visible text', () => {
+  it('fails when the only copy of the notice is inside a script', () => {
+    const f = fixture()
+    f.edit(D_PIT, (s) => s.replace(`<p data-verbatim>${enc(NOTICE)}</p>`, `<script type="application/ld+json">${JSON.stringify({ text: NOTICE })}</script>`))
+    expect(f.checks()).toEqual(['reliance'])
+  })
+})
+

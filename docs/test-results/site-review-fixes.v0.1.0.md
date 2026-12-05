@@ -488,3 +488,29 @@ green, `pnpm exec vitest run tests/check-dist.test.ts -t "holds one key twice"`:
  Test Files  1 passed (1)
       Tests  1 passed | 25 skipped (26)
 ```
+
+## 17. The reliance check counts a notice hidden in a script (check-dist.mjs:127)
+
+Test: `check-dist.test.ts` "fails when the only copy of the notice is inside a script". Fix: the reliance check reads the page text with script, style and template elements removed.
+
+red, `pnpm exec vitest run tests/check-dist.test.ts -t "only copy of the notice"`:
+
+```
+   × review: the reliance notice must be visible text > fails when the only copy of the notice is inside a script 10ms
+     → expected [] to deeply equal [ 'reliance' ]
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+ FAIL  tests/check-dist.test.ts > review: the reliance notice must be visible text > fails when the only copy of the notice is inside a script
+AssertionError: expected [] to deeply equal [ 'reliance' ]
+- Expected
++ Received
+ Test Files  1 failed (1)
+      Tests  1 failed | 26 skipped (27)
+```
+
+green, `pnpm exec vitest run tests/check-dist.test.ts -t "only copy of the notice"`:
+
+```
+ ✓ tests/check-dist.test.ts (27 tests | 26 skipped) 8ms
+ Test Files  1 passed (1)
+      Tests  1 passed | 26 skipped (27)
+```

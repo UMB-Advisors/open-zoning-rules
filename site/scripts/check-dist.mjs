@@ -124,9 +124,11 @@ export function checkDist({ distDir, releaseDir, slugsPath, site }) {
     const path = pagePath(f)
     const hay = decodedHay(root)
 
-    // reliance
+    // reliance: visible text only, so a copy inside a script or style does not count
     if (root.querySelector('[data-cell-key]') || root.querySelector('.smark')) {
-      if (!norm(root.text).includes(notice)) fail('reliance', f, 'page shows a cell or status without manifest.reliance_notice')
+      const visible = parse(readFileSync(join(distDir, f), 'utf8'))
+      for (const el of visible.querySelectorAll('script, style, template')) el.remove()
+      if (!norm(visible.text).includes(notice)) fail('reliance', f, 'page shows a cell or status without manifest.reliance_notice')
     }
 
     // links and denylist
