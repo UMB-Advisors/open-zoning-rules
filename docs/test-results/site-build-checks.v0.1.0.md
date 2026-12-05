@@ -175,3 +175,127 @@ check-dist: sitemap: 1 failure
 - **Sitemap** fails because there is no `sitemap.xml` yet.
 
 Reliance, internal data, banned words and the denylist all pass on the prototype pages. Integration puts the script into `pnpm build` once these pass.
+
+## Integration: `check-dist` inside `pnpm build`, proven on the real `dist/`
+
+At integration (`feat/zoning-site` at `cdc54f1`, lanes A to D merged, the prototype deleted), `pnpm build` ends with `node scripts/check-dist.mjs`. On the clean build:
+
+```
+$ pnpm build
+...
+copied 11 release files to .../site/dist/downloads/v0.1.0
+check-dist: every check passed
+```
+
+### Each check failing once on a mutated copy
+
+Method: copy the built `site/dist/` to a scratch directory, apply one mutation, and run `node scripts/check-dist.mjs <copy>` from `site/`. Each case starts from a fresh copy. The planted withheld reason is the second item of a multi-reason `withheld.json` entry, entity-encoded as Astro would write it; its text is elided below so this file does not repeat it.
+
+#### coverage: one entry removed
+
+Mutation in `j/us-51143/d/a-1/index.html`. Exit 1.
+
+```
+check-dist: coverage: 1 failure
+  district pages: cell us-51143/a-1/warehouse_distribution appears 0 times on district pages
+```
+
+#### coverage: one entry duplicated
+
+Mutation in `j/us-51143/d/a-1/index.html`. Exit 1.
+
+```
+check-dist: coverage: 1 failure
+  district pages: cell us-51143/a-1/warehouse_distribution appears 2 times on district pages
+```
+
+#### reliance: one page without the notice
+
+Mutation in `j/us-51143/d/a-1/index.html`. Exit 1.
+
+```
+check-dist: reliance: 1 failure
+  j/us-51143/d/a-1/index.html: page shows a cell or status without manifest.reliance_notice
+```
+
+#### links: one broken link
+
+Mutation in `about/index.html`. Exit 1.
+
+```
+check-dist: links: 1 failure
+  about/index.html: /j/us-99999 has no page or file in dist/
+```
+
+#### links: one broken anchor
+
+Mutation in `about/index.html`. Exit 1.
+
+```
+check-dist: links: 1 failure
+  about/index.html: /j/us-51143/d/a-1#no-such-use: no id "no-such-use" on j/us-51143/d/a-1/index.html
+```
+
+#### sitemap: one bad entry
+
+Mutation in `sitemap.xml`. Exit 1.
+
+```
+check-dist: sitemap: 1 failure
+  sitemap.xml: https://zoning.umbadvisors.com/j/us-99999 is not a page in dist/
+```
+
+#### internal data: one planted raw reason (second item of a multi-reason entry)
+
+Mutation in `about/index.html`. Exit 1.
+
+```
+check-dist: internal-data: 1 failure
+  about/index.html: internal release value appears: <the planted withheld reason, elided here>
+```
+
+#### banned words: one planted word in site copy
+
+Mutation in `about/index.html`. Exit 1.
+
+```
+check-dist: banned-words: 1 failure
+  about/index.html: "determination" in site-written text: domains included: Each answer is a determination. Data: open-zoning-rules
+```
+
+#### denylist: one planted denylisted link
+
+Mutation in `about/index.html`. Exit 1.
+
+```
+check-dist: denylist: 1 failure
+  about/index.html: https://library.municode.com/va/x is on the denylist (municode.com)
+```
+
+### Integration fixes, each test failing first
+
+**Download links (`tests/check-dist.test.ts`, "resolves a link to a release download").** Lane C reported that `walk()` skipped `dist/downloads/`, so every `href.download` link failed. Before the fix:
+
+```
+$ pnpm exec vitest run tests/check-dist.test.ts -t "release download"
+AssertionError: expected [ { check: 'links', …(2) } ] to deeply equal []
++     "check": "links",
++     "detail": "/downloads/v0.1.0/cells.json has no page or file in dist/",
++     "file": "ai/index.html",
+ Test Files  1 failed (1)
+      Tests  1 failed | 22 skipped (23)
+```
+
+After the fix (downloads are link targets and are still never scanned): `Tests  23 passed (23)`.
+
+**Withheld marks on `/use/<use>` (`tests/lane-b.test.ts`).** The test now expects a withheld mark to link to `#<use>` on its district page, where lane A anchors withheld classes too. Before the page change:
+
+```
+$ pnpm exec vitest run tests/lane-b.test.ts
+   × /use/<use> > datacenter: notice, every district once, marks link only to pages that exist
+     → expected '/j/us-12069/d/a' to be '/j/us-12069/d/a#datacenter'
+   × /use/<use> > lp_gas: notice, every district once, marks link only to pages that exist
+     → expected '/j/us-12069/d/hm' to be '/j/us-12069/d/hm#lp_gas'
+```
+
+After the change, every lane B test passes.
