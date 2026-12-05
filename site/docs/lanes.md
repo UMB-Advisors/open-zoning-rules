@@ -117,7 +117,7 @@ Notes on the fields:
 
 ## What `check-dist` enforces (section 3)
 
-Run it with `pnpm check-dist` after `pnpm build`. `pnpm verify` runs its fixture tests. The script is not inside `pnpm build` until integration. A lane should still run it locally and read the failures for its own routes.
+Since integration, `pnpm build` ends with the script, so any failure fails the build. `pnpm check-dist` runs it alone on an existing `dist/`, and `pnpm verify` runs its fixture tests. It treats `dist/downloads/` as link targets and never scans it.
 
 - **Coverage**
   - Every published cell appears exactly once across `/j/<jid>/d/<slug>` pages, and on its own district's page.
