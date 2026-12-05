@@ -31,3 +31,29 @@ green, `pnpm exec vitest run tests/review.test.ts -t "2024-02-29 plus 12"`:
  Test Files  1 passed (1)
       Tests  1 passed (1)
 ```
+
+## 2. "Only one reviewer model ran" is not what review=single means (release.ts:195, method.astro:90)
+
+Test: `review.test.ts` "says so on the cell and on /method". `grade.py` sets `single` when only one reviewer label passed the gates and it agreed; both reviewers may have run. Fix: the cause and /method now say only one reviewer answer passed the checks.
+
+red, `pnpm exec vitest run tests/review.test.ts -t "says so on the cell and on /method"`:
+
+```
+   × review=single means one reviewer answer passed the checks, not that one reviewer ran (grade.py:159) > says so on the cell and on /method 3ms
+     → expected 'Only one reviewer model ran, so the a…' not to match /only one reviewer (model )?ran/i
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+ FAIL  tests/review.test.ts > review=single means one reviewer answer passed the checks, not that one reviewer ran (grade.py:159) > says so on the cell and on /method
+AssertionError: expected 'Only one reviewer model ran, so the a…' not to match /only one reviewer (model )?ran/i
+- Expected: 
++ Received: 
+ Test Files  1 failed (1)
+      Tests  1 failed | 1 skipped (2)
+```
+
+green, `pnpm exec vitest run tests/review.test.ts -t "says so on the cell and on /method"`:
+
+```
+ ✓ tests/review.test.ts (2 tests | 1 skipped) 29ms
+ Test Files  1 passed (1)
+      Tests  1 passed | 1 skipped (2)
+```
