@@ -677,3 +677,17 @@ green, `pnpm exec vitest run tests/review.test.ts -t "none_found state rule"`:
  Test Files  1 passed (1)
       Tests  4 passed | 19 skipped (23)
 ```
+
+## Final gate
+
+Command: `mise exec node@22 -- bash -c 'cd site && pnpm install --frozen-lockfile && pnpm build && pnpm test && pnpm check'`, then `uv run pytest -q` at the repo root.
+
+```
+v22.23.4
+9.15.9
+check-dist: every check passed
+ Test Files  13 passed (13)
+      Tests  184 passed (184)
+- 0 errors
+289 passed, 15 skipped
+```
