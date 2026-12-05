@@ -7,7 +7,6 @@ import Reliance from '../components/Reliance.astro'
 import { href } from '../lib/href'
 import StateLayer from '../components/StateLayer.astro'
 import StatusMark from '../components/StatusMark.astro'
-import { PREEMPTION_TEXT } from '../lib/release'
 import { EFFECT_WORD, STATUS_WORD, citeAs, docName, formatSourceDate, host, placeName, roman } from '../lib/view'
 import { readEntry } from '../lanes/d/read'
 import './home.css'
@@ -66,7 +65,7 @@ const READ_STEPS = [
   { t: 'Its table and key', d: `Row, column and symbol${rc.evidence.symbol ? '' : ' (here the cell is blank)'}, with the table key quoted for what that symbol means.` },
   { t: 'Where it comes from', d: 'Section, source document, the source date and when it was last checked.' },
   { t: 'Local status and grade', d: `${STATUS_WORD[rc.status]}, as the local code is written, with grade ${rg.grade} and what ${rg.grade} means.` },
-  { t: 'State law, read first', d: `${EFFECT_WORD[re]}${rConds ? `, and the ${rConds} conditions that say which facilities the rule covers` : ''}. It sits beside the local status and never covers it.` },
+  { t: 'State law, read first', d: `${EFFECT_WORD[re]}${rConds ? `, and the ${rConds} conditions that say which facilities the rule covers` : ''}. It is read before the local status and never covers it.` },
 ]
 ---
 <Layout title="open-zoning-rules: what local zoning says about industrial uses" description={`Free, open data on what local zoning codes say about ${uses.length} industrial uses, including data centers and battery storage, in ${places} places in ${listJoin(states.map((s) => STATE_NAME[s] ?? s))}. Every answer quotes the code with its source and a confidence grade.`}>
@@ -178,7 +177,7 @@ const READ_STEPS = [
       </div>
     </div>
     <p class="h-read__after">
-      The local table says <strong>{STATUS_WORD[rc.status].toLowerCase()}</strong>. The state rule reads first. {PREEMPTION_TEXT[re]}{rConds > 0 && ' Its conditions say which facilities it covers.'}
+      The local table says <strong>{STATUS_WORD[rc.status].toLowerCase()}</strong>. The state rule narrows that only for the facilities {rConds > 0 ? 'its conditions describe' : 'it covers'}, so read the rule first, then the local status.
       <a href={href.jurisdictionUse(rc.jurisdiction_id, rc.use_class)}>Read every {ru.name.toLowerCase()} answer in {rj.name}</a>
     </p>
   </section>
