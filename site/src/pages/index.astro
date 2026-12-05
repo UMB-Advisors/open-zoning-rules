@@ -1,0 +1,112 @@
+---
+// The home page. Its fold answers three questions before any data: what this is, who it is for,
+// and where to start. Every count and name below comes from the pinned release.
+import { release } from '../lib/release'
+import Layout from '../directions/a/Layout.astro'
+import Reliance from '../directions/a/Reliance.astro'
+import { BASE, placeName } from '../directions/a/data'
+import './home.css'
+
+const r = release()
+const m = r.manifest
+const cells = r.cells
+
+// Short column labels. Copy only; the full class name and what it covers come from the release.
+const SHORT: Record<string, string> = {
+  datacenter: 'Data centers',
+  battery_storage: 'Battery storage',
+  utility_generation: 'Power plants',
+  warehouse_distribution: 'Warehouses',
+  heavy_industrial_hazmat: 'Heavy industry',
+  lp_gas: 'LP gas',
+  cannabis_cultivation_processing: 'Cannabis growing',
+}
+const ORDER = Object.keys(SHORT)
+const uses = [...r.useClasses].sort((a, b) => ORDER.indexOf(a.id) - ORDER.indexOf(b.id))
+
+// Pages that exist today. Every other pair gets its page in the build.
+const BUILT: Record<string, string> = { 'us-51107|battery_storage': `${BASE}/landing` }
+
+const STATE_NAME: Record<string, string> = { FL: 'Florida', GA: 'Georgia', VA: 'Virginia' }
+const states = [...new Set(r.jurisdictions.map((j) => j.state))].sort()
+const listJoin = (xs: string[]) => (xs.length < 2 ? xs.join('') : `${xs.slice(0, -1).join(', ')} and ${xs.at(-1)}`)
+
+const rows = r.jurisdictions
+  .map((j) => {
+    const mine = cells.filter((c) => c.jurisdiction_id === j.jurisdiction_id)
+    return {
+      j,
+      total: mine.length,
+      slots: uses.map((u) => {
+        const n = new Set(mine.filter((c) => c.use_class === u.id).map((c) => c.district_code)).size
+        return { u, n, href: n ? BUILT[`${j.jurisdiction_id}|${u.id}`] : undefined }
+      }),
+    }
+  })
+  .sort((a, b) => a.j.state.localeCompare(b.j.state) || a.j.name.localeCompare(b.j.name))
+const places = r.jurisdictions.length
+const withData = rows.filter((x) => x.total > 0).length
+const pairs = rows.reduce((s, x) => s + x.slots.filter((t) => t.n > 0).length, 0)
+const named = ['datacenter', 'battery_storage', 'warehouse_distribution'].map((id) => SHORT[id].toLowerCase())
+---
+<Layout title="open-zoning-rules: what local zoning says about industrial uses" description={`Free, open data on what local zoning codes say about ${uses.length} industrial uses, including data centers and battery storage, in ${places} places in ${listJoin(states.map((s) => STATE_NAME[s] ?? s))}. Every answer quotes the code with its source and a confidence grade.`}>
+  <section class="h-fold" aria-labelledby="h-title">
+    <div class="h-intro">
+      <p class="ra-kicker">Free, open data · release {m.version} · {m.licence}</p>
+      <h1 id="h-title" class="h-title">What does the local zoning code say about building a <em>data center</em> here?</h1>
+      <p class="h-lede">
+        open-zoning-rules records what local zoning codes say about {uses.length} kinds of industrial use, such as {listJoin(named)},
+        in {places} counties and towns in {listJoin(states.map((s) => STATE_NAME[s] ?? s))}. Every answer quotes the code
+        itself, with its section, its source and a confidence grade, and says first when a state law overrides the local rule.
+      </p>
+      <p class="h-who">For site selectors and developers, planners, attorneys, journalists, and anyone who needs the source, not a summary.</p>
+    </div>
+    <div class="h-rely"><Reliance compact /></div>
+  </section>
+
+  <section id="pick" class="h-pick" aria-labelledby="h-pick-title">
+    <div class="h-pick__head">
+      <h2 id="h-pick-title" class="h-pick__title">Pick a place, then a use</h2>
+      <p class="h-pick__note">{pairs} of {places * uses.length} combinations have published answers so far. The number is how many zoning districts have one. A dash means nothing is published yet, which is not a yes and not a no.</p>
+    </div>
+    <div class="h-grid" role="table" aria-label="Published answers by place and use">
+      <div class="h-row h-row--head" role="row">
+        <span class="h-place" role="columnheader">Place</span>
+        {uses.map((u) => <span class="h-slot" role="columnheader" title={u.covers}>{SHORT[u.id]}</span>)}
+      </div>
+      {states.map((s) => (
+        <>
+          <div class="h-row h-row--state" role="row"><span class="h-state" role="rowheader">{STATE_NAME[s] ?? s}</span></div>
+          {rows.filter((x) => x.j.state === s).map((x) => (
+            <div class:list={['h-row', { 'h-row--empty': x.total === 0 }]} role="row">
+              <span class="h-place" role="rowheader">{placeName(x.j).replace(/, [A-Z]{2}$/, '')}{x.total === 0 && <span class="h-none">No published answers yet</span>}</span>
+              {x.slots.map((t) => (
+                <span class:list={['h-slot', { 'h-slot--none': !t.n }]} role="cell">
+                  {t.n === 0 ? (
+                    <><span aria-hidden="true">–</span><span class="ra-vh">{SHORT[t.u.id]}: nothing published</span></>
+                  ) : t.href ? (
+                    <a href={t.href}><span class="h-use">{SHORT[t.u.id]}</span> {t.n}<span class="h-unit"> districts</span></a>
+                  ) : (
+                    <span class="h-soon"><span class="h-use">{SHORT[t.u.id]}</span> {t.n}<span class="h-unit"> districts</span></span>
+                  )}
+                </span>
+              ))}
+            </div>
+          ))}
+        </>
+      ))}
+    </div>
+    <p class="h-pick__foot">{withData} of {places} places have published answers. Linked numbers open a page; the rest get theirs in the build.</p>
+  </section>
+
+  <section id="what" class="h-what" aria-labelledby="h-what-title">
+    <h2 id="h-what-title" class="h-what__title">What every answer shows</h2>
+    <ol class="h-what__list">
+      <li><strong>The local status</strong>, in words: permitted, conditional, prohibited, or not listed (and what “not listed” means in that place).</li>
+      <li><strong>The quote</strong> from the code that says so, word for word, with its section.</li>
+      <li><strong>The source</strong>, its date and when it was last checked.</li>
+      <li><strong>A confidence grade</strong> and the reason for it, such as two reviewers disagreeing.</li>
+      <li><strong>Any state law</strong> that overrides or caps the local rule, shown before the local status.</li>
+    </ol>
+  </section>
+</Layout>
