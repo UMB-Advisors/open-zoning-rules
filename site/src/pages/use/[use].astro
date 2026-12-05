@@ -8,7 +8,7 @@ import StateLayer from '../../components/StateLayer.astro'
 import StatusMark from '../../components/StatusMark.astro'
 import { STATUSES, entryLabel, useRowsByState } from '../../lanes/b/view'
 import { href } from '../../lib/href'
-import { release } from '../../lib/release'
+import { release, unlistedRuleText } from '../../lib/release'
 import { districtSlugFor, placeName, withheldGloss } from '../../lib/view'
 import '../../styles/b.css'
 
@@ -85,6 +85,8 @@ const lower = u.name.toLowerCase()
                 <a class="b-index__name" href={row.hasPairPage ? href.jurisdictionUse(row.j.jurisdiction_id, use) : href.jurisdiction(row.j.jurisdiction_id)}>{placeName(row.j)}</a>
                 {row.preemptions.map((p) => <StateLayer rule={p.rule} effect={p.effect} mode="tag" />)}
                 {!row.hasPairPage && <p class="b-index__none">No published {lower} entry</p>}
+                {row.published > 0 && <p class="b-index__grades">{row.unconfirmed} of {row.published} grade C, unconfirmed{row.labels.map((l) => `; ${l}`).join('')}</p>}
+                {row.counts.unlisted > 0 && <p class="b-index__unlisted">{unlistedRuleText(row.j.unlisted_rule)}</p>}
               </div>
               <ol class="b-marks" aria-label={`${placeName(row.j)}: one mark per district`}>
                 {row.entries.map((e) => {

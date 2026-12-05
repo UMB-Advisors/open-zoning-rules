@@ -28,7 +28,7 @@ const hasUnlisted = cells.some((c) => c.status === 'unlisted')
 ---
 <Layout
   title={`${heading}: zoning source ${id}`}
-  description={`A zoning source for ${placeName(j)}, dated ${formatSourceDate(s.source_date)}, and the ${cells.length} published entries that cite it, each with its status and grade.`}
+  description={`A zoning source for ${placeName(j)} (${s.source_date && s.source_date !== 'unknown' ? `dated ${s.source_date}` : 'source date unknown'}) and the ${cells.length} published entries that cite it, each with its status and grade.`}
   breadcrumbs={[{ name: j.name, href: href.jurisdiction(j.jurisdiction_id) }, { name: `Source ${id}`, href: href.source(id) }]}
 >
   <section class="ra-lhead">

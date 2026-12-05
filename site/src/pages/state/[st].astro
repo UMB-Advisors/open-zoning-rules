@@ -8,7 +8,7 @@ import StateLayer from '../../components/StateLayer.astro'
 import StatusMark from '../../components/StatusMark.astro'
 import { affectedCells, byJurisdiction, cellLabels, gradeText, ruleTally, rulesFor, setbackText, statesWithRules } from '../../lanes/b/view'
 import { href } from '../../lib/href'
-import { release, type StateRule } from '../../lib/release'
+import { release, unlistedRuleText, type StateRule } from '../../lib/release'
 import { EFFECT_WORD, formatSourceDate, host, placeName, stateName, useClassName } from '../../lib/view'
 import '../../styles/b.css'
 
@@ -69,8 +69,9 @@ const affected = sections.reduce((n, s) => n + s.cells.length, 0)
       )}
       {cells.length > 0 && <p class="ra-label b-affected-h">The published entries it lies over</p>}
       {byJurisdiction(cells).map(({ j, cells: list }) => (
-        <div class="b-jgroup">
+        <div class="b-jgroup" data-jid={j.jurisdiction_id}>
           <h3 class="b-jgroup__h"><a href={href.jurisdictionUse(j.jurisdiction_id, rule.use_class)}>{placeName(j)}</a> <span class="ra-group__n">{list.length}</span></h3>
+          {list.some((c) => c.status === 'unlisted') && <p class="b-note">{unlistedRuleText(j.unlisted_rule)}</p>}
           <ol class="b-rows">
             {list.map((c) => (
               <li class="b-row" data-entry={`${c.jurisdiction_id}/${c.districtSlug}/${c.use_class}`}>

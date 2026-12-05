@@ -88,3 +88,22 @@ It also reports a missing `sitemap.xml` (lane C) and coverage gaps (lane A's dis
 - banned words;
 - denylist;
 - links between lane B's own pages.
+
+## 5. Follow-up: unlisted wording and visible grades
+
+Two new assertions, run against the pages at `d87f933` before the fix:
+- on `/use`, each row head carries the jurisdiction's unlisted rule in words where a mark is unlisted, and a visible "n of m grade C, unconfirmed" line;
+- on `/state`, each jurisdiction group with an unlisted entry carries the unlisted rule in words.
+
+Command: `pnpm vitest run tests/lane-b.test.ts`
+
+```
+AssertionError: va-cannabis_cultivation_processing us-51143 unlisted rule: expected '' to contain 'The code states no rule for uses it d…'
+AssertionError: us-12113 grades: expected 'Santa Rosa County (unincorporated), FL' to contain '26 of 26 grade C, unconfirmed'
+AssertionError: us-12113 unlisted rule: expected 'Santa Rosa County (unincorporated), FL' to contain 'In this jurisdiction a use the code d…'
+ FAIL  tests/lane-b.test.ts > /state/<st> > FL | GA | VA (3)
+ FAIL  tests/lane-b.test.ts > /use/<use> > every use class (7)
+      Tests  10 failed | 17 passed (27)
+```
+
+After the fix: `pnpm build && pnpm test` gave 6 files and 90 tests passed. `pnpm check` had 0 errors, and `uv run pytest -q` gave 289 passed and 15 skipped.

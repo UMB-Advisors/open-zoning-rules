@@ -6,10 +6,10 @@ import { parse, type HTMLElement } from 'node-html-parser'
 import { describe, expect, it } from 'vitest'
 import { checkDist } from '../scripts/check-dist.mjs'
 import { releaseDirFromEnv } from '../scripts/release-dir.mjs'
-import { affectedCells, citedSourceIds, citingByUse, gradeText, ruleTally, rulesFor, sourceRecord, statesWithRules, useRows } from '../src/lanes/b/view'
+import { affectedCells, byJurisdiction, citedSourceIds, citingByUse, gradeText, ruleTally, rulesFor, sourceRecord, statesWithRules, useRows } from '../src/lanes/b/view'
 import { SITE } from '../src/lib/config'
 import { href } from '../src/lib/href'
-import { release } from '../src/lib/release'
+import { release, unlistedRuleText } from '../src/lib/release'
 import { districtSlugFor, formatSourceDate, hasDistrictPage, sitemapPaths } from '../src/lib/view'
 
 const r = release()
@@ -72,6 +72,10 @@ describe('/use/<use>', () => {
           expect(m.querySelector(e.kind === 'cell' ? `.smark--${e.cell.status}` : '.smark--withheld')).not.toBeNull()
         }
         if (row.preemptions.length) expect(tagBeforeMark(el!), `${row.j.jurisdiction_id} tag first`).toBe(true)
+        const head = norm(el!.querySelector('.b-index__head')?.text ?? '')
+        if (row.counts.unlisted > 0) expect(head, `${row.j.jurisdiction_id} unlisted rule`).toContain(unlistedRuleText(row.j.unlisted_rule))
+        const published = row.entries.length - row.counts.withheld
+        if (published > 0) expect(head, `${row.j.jurisdiction_id} grades`).toContain(`${row.unconfirmed} of ${published} grade C, unconfirmed`)
       }
     })
   }
@@ -89,6 +93,11 @@ describe('/state/<st>', () => {
         expect(norm(root.text)).toContain(ruleTally(rule, affectedCells(rule.id)))
         const hrefs = new Set(root.querySelectorAll(`[data-rule="${rule.id}"] a`).map((a) => a.getAttribute('href')))
         for (const c of affectedCells(rule.id)) expect(hrefs.has(href.cell(c)), href.cell(c)).toBe(true)
+        for (const { j, cells } of byJurisdiction(affectedCells(rule.id))) {
+          if (!cells.some((c) => c.status === 'unlisted')) continue
+          const group = root.querySelector(`[data-rule="${rule.id}"] [data-jid="${j.jurisdiction_id}"]`)
+          expect(norm(group?.text ?? ''), `${rule.id} ${j.jurisdiction_id} unlisted rule`).toContain(unlistedRuleText(j.unlisted_rule))
+        }
       }
       const list = root.querySelector('ul.b-none')
       expect(list).not.toBeNull()

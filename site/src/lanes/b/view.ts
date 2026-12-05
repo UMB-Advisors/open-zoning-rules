@@ -39,7 +39,10 @@ export interface UseRow {
   counts: Record<Status | 'withheld', number>
   /** True when the jurisdiction x use page exists. */
   hasPairPage: boolean
+  published: number
   unconfirmed: number
+  /** Counts of each cell label among the row's published cells, e.g. "2 stale". */
+  labels: string[]
   /** The distinct state rules the row's published cells sit under. */
   preemptions: { rule: StateRule; effect: PreemptionEffect }[]
 }
@@ -62,6 +65,8 @@ export function useRows(use: string): UseRow[] {
     return {
       j, entries, counts,
       hasPairPage: cells.length > 0,
+      published: cells.length,
+      labels: Object.entries(countBy(cells.flatMap(cellLabels), (l) => l)).map(([l, n]) => `${n} ${l.toLowerCase()}`),
       unconfirmed: cells.filter((c) => c.gradeView.grade === 'C').length,
       preemptions: [...seen.values()],
     }
@@ -80,7 +85,7 @@ export function entryLabel(e: Entry): string {
   const where = `${e.district_code} ${e.districtName}`
   if (e.kind === 'withheld') return `${where}: not published`
   const c = e.cell
-  const local = `${STATUS_WORD[c.status]}, ${gradeText(c.gradeView).toLowerCase()}`
+  const local = `${STATUS_WORD[c.status]}, ${gradeText(c.gradeView).replace(/^Grade/, 'grade')}`
   return c.preemption ? `${where}: under a state rule, read first; local status ${local}` : `${where}: ${local}`
 }
 
