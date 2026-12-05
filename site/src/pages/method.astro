@@ -96,7 +96,7 @@ const states = [...new Set(r.stateRules.map((s) => s.state))].sort()
             <li>A clause saying unlisted uses are prohibited does not turn unlisted into prohibited. The answer stays unlisted, and the jurisdiction’s rule for unlisted uses is shown beside it.</li>
             <li>A use allowed only by rezoning into a planned development or overlay is prohibited in the base district.</li>
             <li>A use allowed only as an accessory to another use is prohibited as a stand-alone use, with a note.</li>
-            <li>Pending text amendments and adopted moratoria do not change an answer. They are kept as separate amendment records ({c.amendments} in this release) and shown on the answers they touch.</li>
+            <li>Pending text amendments and moratoria in force do not change an answer. They are kept as separate records ({c.pendingAmendments} in this release), shown on the answers they touch, and make those answers stale.</li>
           </ul>
         </li>
       </ol>

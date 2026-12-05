@@ -83,7 +83,7 @@ green, `pnpm exec vitest run tests/review.test.ts -t "Cell renders the amendment
 
 ## 4. Amendments and staleness diverge from pipeline/ozr/grade.py _pending (release.ts:191, 256, 270)
 
-Two findings merged (Claude, and Codex with Gemini). Tests: `review.test.ts` describe "amendments follow pipeline/ozr/grade.py _pending". Fix: `amendmentTouches` honours `*` in use classes and districts; `isPendingAmendment` counts only a moratorium or pending text amendment that is not expired, withdrawn or repealed; `gradeView` treats a release-stale cell as stale (label and cause kept, no second drop); each cell carries `pending`, which `Cell` and `llms-full.txt` show with the quote verbatim.
+Two findings merged (Claude, and Codex with Gemini). Tests: `review.test.ts` describe "amendments follow pipeline/ozr/grade.py _pending". Fix: `amendmentTouches` honours `*` in use classes and districts; `isPendingAmendment` counts only a moratorium or pending text amendment that is not expired, wit [...]
 
 red, `pnpm exec vitest run tests/review.test.ts -t "grade.py _pending"`:
 
@@ -118,4 +118,31 @@ green, `pnpm exec vitest run tests/review.test.ts -t "grade.py _pending"`:
  ✓ tests/review.test.ts (7 tests | 3 skipped) 166ms
  Test Files  1 passed (1)
       Tests  4 passed | 3 skipped (7)
+```
+
+## 5. /method reports every amendment record as pending ones (method.astro:99)
+
+Test: `review.test.ts` "reports the pending count beside the sentence about pending records". v0.1.0 has 2 adopted text amendments and 0 pending records, and the page said 2. Fix: `releaseCounts().pendingAmendments` counts `isPendingAmendment` records; the copy says they show on the answers they tou [...]
+
+red, `pnpm exec vitest run tests/review.test.ts -t "reports the pending count"`:
+
+```
+   ↓ an amendment without dates or section renders (schema/amendment.schema.json makes both optional) > Cell renders the amendment with no TypeError, no dangling § and no "undefined"
+   × /method counts pending amendments and moratoria, not every amendment record > reports the pending count beside the sentence about pending records 23ms
+     → expected ' Method: how open-zoning-rules answer…' to contain 'Pending text amendments and moratoria…'
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+ FAIL  tests/review.test.ts > /method counts pending amendments and moratoria, not every amendment record > reports the pending count beside the sentence about pending records
+AssertionError: expected ' Method: how open-zoning-rules answer…' to contain 'Pending text amendments and moratoria…'
+Expected: "Pending text amendments and moratoria in force do not change an answer. They are kept as separate records (0 in this release)"
+Received: " Method: how open-zoning-rules answers are made and graded{"@context":"https://schema.org","@type":"Organization","name":"UMB Advisors","url":"https://umbadvisors.com"}{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"ope [...]
+ Test Files  1 failed (1)
+      Tests  1 failed | 7 skipped (8)
+```
+
+green, `pnpm exec vitest run tests/review.test.ts -t "reports the pending count"`:
+
+```
+ ✓ tests/review.test.ts (8 tests | 7 skipped) 18ms
+ Test Files  1 passed (1)
+      Tests  1 passed | 7 skipped (8)
 ```

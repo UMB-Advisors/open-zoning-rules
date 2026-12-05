@@ -1,7 +1,7 @@
 // Lane C helpers over release(): the release's files, counts, accuracy metrics and Dataset JSON-LD.
 // Everything is derived from the loaded release; nothing here re-reads a release file.
 import { href } from '../../lib/href'
-import { release } from '../../lib/release'
+import { isPendingAmendment, release } from '../../lib/release'
 import { countBy, placeName, useClassName } from '../../lib/view'
 
 /** The public repository corrections go to (checked public, issues enabled, 2026-12-05). */
@@ -49,6 +49,7 @@ export function releaseCounts() {
     stateRules: r.stateRules.length,
     sources: r.sources.length,
     amendments: r.amendments.length,
+    pendingAmendments: r.amendments.filter(isPendingAmendment).length,
     byGrade: countBy(r.cells, (c) => c.gradeView.grade),
     byPublishedGrade: countBy(r.cells, (c) => c.confidence),
   }

@@ -113,3 +113,12 @@ describe('amendments follow pipeline/ozr/grade.py _pending, and pending ones sho
     expect(w.gradeView.grade).toBe('B')
   })
 })
+
+describe('/method counts pending amendments and moratoria, not every amendment record', () => {
+  it('reports the pending count beside the sentence about pending records', async () => {
+    const n = r.amendments.filter(isPendingAmendment).length
+    expect(r.amendments.length).not.toBe(n)
+    const text = (await render(Method)).text.replace(/\s+/g, ' ')
+    expect(text).toContain(`Pending text amendments and moratoria in force do not change an answer. They are kept as separate records (${n} in this release)`)
+  })
+})
