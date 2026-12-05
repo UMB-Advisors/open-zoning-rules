@@ -11,7 +11,7 @@ pnpm test         # vitest: loader, helpers, components, check-dist fixtures
 pnpm check        # astro check (TypeScript strict)
 pnpm verify       # check-dist fixture tests only
 pnpm check-dist   # whole-site check on dist/ (also the last step of pnpm build)
-pnpm slugs        # regenerate src/data/slugs.json after a release adds districts
+pnpm slugs        # regenerate src/data/slugs.json and public/_redirects after a release changes districts
 ```
 
 The full gate also runs `uv run pytest -q` at the repo root.

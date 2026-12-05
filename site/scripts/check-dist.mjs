@@ -1,8 +1,8 @@
 // Whole-site check over a built dist/ (build plan v0.4.1 section 3). Fails on: a published cell missing
 // or duplicated, a cell page without the reliance notice, a broken internal link or anchor, a sitemap
-// that differs from the indexable pages, leaked internal data, a banned word in site-written text, and a
-// denylisted outbound host. It reads HTML with node-html-parser and checks entity-decoded text, never
-// raw bytes. It never scans dist/downloads/ (the release files themselves), but links to them must resolve.
+// that differs from the indexable pages, leaked internal data, a banned word in site-written text, a
+// denylisted outbound host, and a _redirects target with no page. It reads HTML with node-html-parser and
+// checks entity-decoded text, never raw bytes. It never scans dist/downloads/ (the release files themselves), but links to them must resolve.
 //
 // Usage: node scripts/check-dist.mjs [distDir]   (default ./dist; release from OZR_RELEASE_DIR)
 // Runs as the last step of `pnpm build`; `pnpm verify` runs its fixture tests.
@@ -201,6 +201,17 @@ export function checkDist({ distDir, releaseDir, slugsPath, site }) {
       try { host = new URL(u).hostname.toLowerCase() } catch { continue }
       const bad = denied(host)
       if (bad) fail('denylist', f, `${u} is on the denylist (${bad})`)
+    }
+  }
+
+  // ---------- _redirects (retired district URLs, scripts/gen-slugs.mjs) ----------
+  if (fileSet.has('_redirects')) {
+    for (const line of readFileSync(join(distDir, '_redirects'), 'utf8').split('\n').map((l) => l.trim())) {
+      if (!line || line.startsWith('#')) continue
+      const [from, to] = line.split(/\s+/)
+      if (!to || !to.startsWith('/')) { fail('links', '_redirects', `${line}: no internal target`); continue }
+      if (to !== '/' && to.endsWith('/')) { fail('links', '_redirects', `${from} -> ${to} ends in /`); continue }
+      if (!target(to)) fail('links', '_redirects', `${from} -> ${to} has no page or file in dist/`)
     }
   }
 

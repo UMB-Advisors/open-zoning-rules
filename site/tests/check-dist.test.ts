@@ -287,3 +287,13 @@ describe('review: denylist normalises hosts as contamination.py does', () => {
     expect(f.run().filter((x: { check: string }) => x.check === 'denylist')).toHaveLength(2)
   })
 })
+
+describe('review: district redirects resolve', () => {
+  it('fails on a _redirects target with no page, and passes one that resolves', () => {
+    const f = fixture()
+    f.write('_redirects', '# district redirects\n/j/us-00001/d/pit-0 /j/us-00001/d/pit-1 301\n')
+    expect(f.run()).toEqual([])
+    f.write('_redirects', '/j/us-00001/d/pit-0 /j/us-00001/d/pit-9 301\n')
+    expect(f.checks()).toEqual(['links'])
+  })
+})

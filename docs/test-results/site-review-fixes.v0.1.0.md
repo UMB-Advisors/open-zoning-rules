@@ -546,3 +546,67 @@ green, `pnpm exec vitest run tests/check-dist.test.ts -t "review: denylist"`:
  Test Files  1 passed (1)
       Tests  2 passed | 27 skipped (29)
 ```
+
+## 19. A renamed district code breaks its URL with no redirect (gen-slugs.mjs:16)
+
+Tests: `gen-slugs.test.ts` (6 tests) and `check-dist.test.ts` "fails on a _redirects target with no page". Fix: `genSlugs` fails on a code that has left the release until its old slug is recorded in `src/data/slug-redirects.json` (a district code, or null for the jurisdiction page), keeps recorded redirects, never reissues a retired slug, and writes `public/_redirects`, which Workers static assets serve (wrangler parses `_redirects` from the assets directory). check-dist resolves every redirect target. v0.1.0 has no retired code, so the file holds only its header.
+
+red, `pnpm exec vitest run tests/gen-slugs.test.ts -t "gen-slugs keeps"`:
+
+```
+   × gen-slugs keeps old district URLs working > fails on a renamed code until its redirect is recorded 4ms
+     → expected [Function] to throw error matching /us-1.*PIT 1.*pit-1.*slug-redirects\.j…/ but got '(0 , genSlugs) …'
+   × gen-slugs keeps old district URLs working > redirects the old slug to the renamed district, and a removed one to its jurisdiction 0ms
+   × gen-slugs keeps old district URLs working > keeps redirects recorded in an earlier release after the old map has dropped the code 0ms
+   × gen-slugs keeps old district URLs working > never reissues a retired slug to a new district 0ms
+     → expected [Function] to throw error matching /retired/ but got '(0 , genSlugs) …'
+   × gen-slugs keeps old district URLs working > fails on a redirect to a district code that does not exist 0ms
+     → expected [Function] to throw error matching /PIT-9/ but got '(0 , genSlugs) …'
+   × gen-slugs keeps old district URLs working > the committed slugs.json and public/_redirects are what the generator makes from the pinned release 1ms
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 6 ⎯⎯⎯⎯⎯⎯⎯
+ FAIL  tests/gen-slugs.test.ts > gen-slugs keeps old district URLs working > fails on a renamed code until its redirect is recorded
+AssertionError: expected [Function] to throw error matching /us-1.*PIT 1.*pit-1.*slug-redirects\.j…/ but got '(0 , genSlugs) …'
+- Expected: 
++ Received: 
+ FAIL  tests/gen-slugs.test.ts > gen-slugs keeps old district URLs working > redirects the old slug to the renamed district, and a removed one to its jurisdiction
+TypeError: (0 , genSlugs) is not a function
+ FAIL  tests/gen-slugs.test.ts > gen-slugs keeps old district URLs working > keeps redirects recorded in an earlier release after the old map has dropped the code
+TypeError: (0 , genSlugs) is not a function
+ FAIL  tests/gen-slugs.test.ts > gen-slugs keeps old district URLs working > never reissues a retired slug to a new district
+AssertionError: expected [Function] to throw error matching /retired/ but got '(0 , genSlugs) …'
+- Expected: 
++ Received: 
+ FAIL  tests/gen-slugs.test.ts > gen-slugs keeps old district URLs working > fails on a redirect to a district code that does not exist
+AssertionError: expected [Function] to throw error matching /PIT-9/ but got '(0 , genSlugs) …'
+- Expected: 
+```
+
+green, `pnpm exec vitest run tests/gen-slugs.test.ts -t "gen-slugs keeps"`:
+
+```
+ ✓ tests/gen-slugs.test.ts (6 tests) 7ms
+ Test Files  1 passed (1)
+      Tests  6 passed (6)
+```
+
+red, `pnpm exec vitest run tests/check-dist.test.ts -t "district redirects resolve"`:
+
+```
+   × review: district redirects resolve > fails on a _redirects target with no page, and passes one that resolves 12ms
+     → expected [] to deeply equal [ 'links' ]
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+ FAIL  tests/check-dist.test.ts > review: district redirects resolve > fails on a _redirects target with no page, and passes one that resolves
+AssertionError: expected [] to deeply equal [ 'links' ]
+- Expected
++ Received
+ Test Files  1 failed (1)
+      Tests  1 failed | 29 skipped (30)
+```
+
+green, `pnpm exec vitest run tests/check-dist.test.ts -t "district redirects resolve"`:
+
+```
+ ✓ tests/check-dist.test.ts (30 tests | 29 skipped) 10ms
+ Test Files  1 passed (1)
+      Tests  1 passed | 29 skipped (30)
+```

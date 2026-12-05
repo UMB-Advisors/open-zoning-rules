@@ -27,7 +27,7 @@ A lane never edits these:
 - `src/components/*`: `Layout`, `Cell`, `StateLayer`, `Withheld`, `Reliance`, `StatusMark`
 - `src/styles/register.css`
 - `src/lib/*`: `release.ts`, `view.ts`, `href.ts`, `config.ts`
-- `src/data/slugs.json`, which only `pnpm slugs` (`scripts/gen-slugs.mjs`) writes
+- `src/data/slugs.json` and `public/_redirects`, which only `pnpm slugs` (`scripts/gen-slugs.mjs`) writes, from `src/data/slug-redirects.json`
 - `scripts/*`: `check-dist.mjs`, `copy-release.mjs`, `gen-slugs.mjs`, `release-dir.mjs`
 - `package.json`, `pnpm-lock.yaml`, `vitest.config.ts`, `astro.config.mjs`, `wrangler.jsonc`, `public/_headers`
 - the foundation tests: `tests/release.test.ts`, `tests/view.test.ts`, `tests/href.test.ts`, `tests/components.test.ts` and `tests/check-dist.test.ts`
