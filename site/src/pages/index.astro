@@ -4,6 +4,7 @@
 import { release } from '../lib/release'
 import Layout from '../components/Layout.astro'
 import Reliance from '../components/Reliance.astro'
+import { href } from '../lib/href'
 import { placeName } from '../lib/view'
 import './home.css'
 
@@ -24,9 +25,6 @@ const SHORT: Record<string, string> = {
 const ORDER = Object.keys(SHORT)
 const uses = [...r.useClasses].sort((a, b) => ORDER.indexOf(a.id) - ORDER.indexOf(b.id))
 
-// Pages that exist today. Every other pair gets its page in the build.
-const BUILT: Record<string, string> = { 'us-51107|battery_storage': `/directions/a/landing` }
-
 const STATE_NAME: Record<string, string> = { FL: 'Florida', GA: 'Georgia', VA: 'Virginia' }
 const states = [...new Set(r.jurisdictions.map((j) => j.state))].sort()
 const listJoin = (xs: string[]) => (xs.length < 2 ? xs.join('') : `${xs.slice(0, -1).join(', ')} and ${xs.at(-1)}`)
@@ -39,7 +37,7 @@ const rows = r.jurisdictions
       total: mine.length,
       slots: uses.map((u) => {
         const n = new Set(mine.filter((c) => c.use_class === u.id).map((c) => c.district_code)).size
-        return { u, n, href: n ? BUILT[`${j.jurisdiction_id}|${u.id}`] : undefined }
+        return { u, n, href: n ? href.jurisdictionUse(j.jurisdiction_id, u.id) : undefined }
       }),
     }
   })
@@ -72,22 +70,20 @@ const named = ['datacenter', 'battery_storage', 'warehouse_distribution'].map((i
     <div class="h-grid" role="table" aria-label="Published answers by place and use">
       <div class="h-row h-row--head" role="row">
         <span class="h-place" role="columnheader">Place</span>
-        {uses.map((u) => <span class="h-slot" role="columnheader" title={u.covers}>{SHORT[u.id]}</span>)}
+        {uses.map((u) => <span class="h-slot" role="columnheader" title={u.covers}><a href={href.use(u.id)}>{SHORT[u.id]}</a></span>)}
       </div>
       {states.map((s) => (
         <>
-          <div class="h-row h-row--state" role="row"><span class="h-state" role="rowheader">{STATE_NAME[s] ?? s}</span></div>
+          <div class="h-row h-row--state" role="row"><span class="h-state" role="rowheader"><a href={href.state(s)}>{STATE_NAME[s] ?? s}</a></span></div>
           {rows.filter((x) => x.j.state === s).map((x) => (
             <div class:list={['h-row', { 'h-row--empty': x.total === 0 }]} role="row">
-              <span class="h-place" role="rowheader">{placeName(x.j).replace(/, [A-Z]{2}$/, '')}{x.total === 0 && <span class="h-none">No published answers yet</span>}</span>
+              <span class="h-place" role="rowheader"><a href={href.jurisdiction(x.j.jurisdiction_id)}>{placeName(x.j).replace(/, [A-Z]{2}$/, '')}</a>{x.total === 0 && <span class="h-none">No published answers yet</span>}</span>
               {x.slots.map((t) => (
                 <span class:list={['h-slot', { 'h-slot--none': !t.n }]} role="cell">
                   {t.n === 0 ? (
                     <><span aria-hidden="true">–</span><span class="ra-vh">{SHORT[t.u.id]}: nothing published</span></>
-                  ) : t.href ? (
-                    <a href={t.href}><span class="h-use">{SHORT[t.u.id]}</span> {t.n}<span class="h-unit"> districts</span></a>
                   ) : (
-                    <span class="h-soon"><span class="h-use">{SHORT[t.u.id]}</span> {t.n}<span class="h-unit"> districts</span></span>
+                    <a href={t.href}><span class="h-use">{SHORT[t.u.id]}</span> {t.n}<span class="h-unit"> districts</span></a>
                   )}
                 </span>
               ))}
@@ -96,7 +92,7 @@ const named = ['datacenter', 'battery_storage', 'warehouse_distribution'].map((i
         </>
       ))}
     </div>
-    <p class="h-pick__foot">{withData} of {places} places have published answers. Linked numbers open a page; the rest get theirs in the build.</p>
+    <p class="h-pick__foot">{withData} of {places} places have published answers.</p>
   </section>
 
   <section id="what" class="h-what" aria-labelledby="h-what-title">

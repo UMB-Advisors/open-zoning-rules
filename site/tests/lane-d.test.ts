@@ -39,7 +39,7 @@ describe('home: the place x use index links', () => {
       pairs.set(k, (pairs.get(k) ?? new Set()).add(c.district_code))
     }
     expect(pairs.size).toBe(45)
-    const links = page.querySelectorAll('#pick .h-slot a')
+    const links = page.querySelectorAll('#pick .h-row:not(.h-row--head) .h-slot a')
     expect(links.map((a) => a.getAttribute('href')).sort()).toEqual([...pairs.keys()].sort())
     for (const a of links) {
       const n = Number(a.text.replace(/\D+/g, ' ').trim())
