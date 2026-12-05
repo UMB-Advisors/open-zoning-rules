@@ -1,0 +1,158 @@
+---
+// /method: how an answer is made, graded and held back, the accuracy figures with accuracy.json's
+// caveat verbatim (PRD section 4), and the limits. Facts come from the release and from the rules
+// the loader applies (src/lib/release.ts); the accuracy definitions follow pipeline/ozr/measure.py.
+import Layout from '../components/Layout.astro'
+import Reliance from '../components/Reliance.astro'
+import StatusMark from '../components/StatusMark.astro'
+import { href } from '../lib/href'
+import { GRADE_LABEL, PREEMPTION_TEXT, release, type PreemptionEffect } from '../lib/release'
+import { EFFECT_WORD, stateName, withheldGloss } from '../lib/view'
+import Accuracy from '../lanes/c/Accuracy.astro'
+import { num, releaseCounts, withheldReasons } from '../lanes/c/facts'
+import '../styles/c.css'
+
+const r = release()
+const m = r.manifest
+const c = releaseCounts()
+const STATUSES = [
+  { s: 'permitted', meaning: 'Allowed by right, possibly subject to objective standards such as setbacks and screening.' },
+  { s: 'conditional', meaning: 'Allowed only after a discretionary approval: a conditional use, special exception or special use permit.' },
+  { s: 'prohibited', meaning: 'Expressly not allowed in the district.' },
+  { s: 'unlisted', meaning: 'The code does not name the use, and no definition in it captures the use. What that means differs by place, so every unlisted answer also says the jurisdiction’s own rule for unlisted uses.' },
+  { s: 'withheld', meaning: 'The checks held the answer back. It is not a yes and not a no, and the page says why.' },
+] as const
+const effects = Object.keys(PREEMPTION_TEXT) as PreemptionEffect[]
+const states = [...new Set(r.stateRules.map((s) => s.state))].sort()
+---
+<Layout
+  title="Method: how open-zoning-rules answers are made and graded"
+  description="How each zoning answer is extracted from the code, reviewed, graded and checked before it is published, what is held back and why, and how often the models agree."
+  breadcrumbs={[{ name: 'Method', href: href.method() }]}
+>
+  <div class="c-page">
+    <header class="c-head">
+      <p class="ra-kicker">Method · release {m.version}</p>
+      <h1 class="c-h1">How an answer is made</h1>
+      <p class="c-lede">
+        Each answer is one zoning district, one use, and what the code says about it, with the code’s own words.
+        This page explains where those words come from, who checked them, what the grade means, and what is held back.
+      </p>
+      <nav class="c-toc" aria-label="On this page">
+        <a href="#statuses">Statuses</a><a href="#how">Extraction and review</a><a href="#grades">Grades</a>
+        <a href="#state">State law</a><a href="#withheld">Not published</a><a href="#accuracy">Accuracy</a><a href="#limits">Limits</a>
+      </nav>
+    </header>
+    <div class="c-rely"><Reliance compact /></div>
+
+    <section class="c-sec" id="statuses" aria-labelledby="statuses-h">
+      <h2 id="statuses-h" class="c-h2">The statuses</h2>
+      <p class="c-p">Every status is shown as a word and a shape, never by colour alone.</p>
+      <dl class="c-defs">
+        {STATUSES.map((x) => (
+          <div><dt><StatusMark status={x.s} /></dt><dd>{x.meaning}</dd></div>
+        ))}
+      </dl>
+      <p class="c-p">
+        A status is per zoning district, not per parcel. In a planned-development or conditionally rezoned district,
+        the rezoning case file decides what each parcel may do.
+      </p>
+    </section>
+
+    <section class="c-sec" id="how" aria-labelledby="how-h">
+      <h2 id="how-h" class="c-h2">Extraction and review</h2>
+      <ol class="c-steps">
+        <li>
+          <h3 class="c-h3">Primary sources only</h3>
+          <p class="c-p">
+            The text comes from the jurisdiction’s own website and GIS. Third-party code hosts are never a source:
+            {m.denylist.length} hosts are on the denylist, subdomains included, and the build checks every link against it. <a href={`${href.about()}#sources`}>The list</a>.
+          </p>
+        </li>
+        <li>
+          <h3 class="c-h3">Extraction</h3>
+          <p class="c-p">
+            A model reads the code and records, for each district and use, the status and the passage that supports it, with its section.
+            The evidence is one of three kinds: a use table (the row label, the district column and the symbol where they meet), a sentence
+            that names the use and the district, or, for an unlisted use, the use table’s heading and any clause on uses the code does not list.
+          </p>
+        </li>
+        <li>
+          <h3 class="c-h3">Quote checks</h3>
+          <p class="c-p">
+            Every quote must appear in the source text as written. For an unlisted answer, every place the code mentions a term for the use
+            must be cited with the reason it does not match, or the answer is not published as unlisted. A substring check cannot prove the
+            symbol where a table row and column meet, so the reviewers check that.
+          </p>
+        </li>
+        <li>
+          <h3 class="c-h3">Two reviewers</h3>
+          <p class="c-p">Two other models answer the same question independently. When the extracting model and both reviewers agree, the answer can reach grade B. When a reviewer disagrees, or only one reviewer ran, it is grade C. When no reviewer answer passes the checks, the answer is not published.</p>
+        </li>
+        <li>
+          <h3 class="c-h3">Coding rules</h3>
+          <ul class="c-list">
+            <li>A blank table cell follows the table key. If the key says blank means not permitted, the answer is prohibited and quotes the key; a blank with no key is unlisted.</li>
+            <li>A clause saying unlisted uses are prohibited does not turn unlisted into prohibited. The answer stays unlisted, and the jurisdiction’s rule for unlisted uses is shown beside it.</li>
+            <li>A use allowed only by rezoning into a planned development or overlay is prohibited in the base district.</li>
+            <li>A use allowed only as an accessory to another use is prohibited as a stand-alone use, with a note.</li>
+            <li>Pending text amendments and adopted moratoria do not change an answer. They are kept as separate amendment records ({c.amendments} in this release) and shown on the answers they touch.</li>
+          </ul>
+        </li>
+      </ol>
+    </section>
+
+    <section class="c-sec" id="grades" aria-labelledby="grades-h">
+      <h2 id="grades-h" class="c-h2">Grades</h2>
+      <dl class="c-defs c-defs--grades">
+        {(['A', 'B', 'C'] as const).map((g) => (
+          <div><dt><span class="c-grade">{g}</span>{g === 'C' && <span class="c-grade__word">unconfirmed</span>}</dt><dd>{GRADE_LABEL[g]} <span class="c-count">{num(c.byGrade[g] ?? 0)} in this release today.</span></dd></div>
+        ))}
+      </dl>
+      <ul class="c-list">
+        <li>An answer drops one grade when its source has not been re-checked for {m.stale_after_months} months. The site works this out each time it is built, not only when the release is made.</li>
+        <li>An answer touched by a pending amendment is treated as stale and drops one grade.</li>
+        <li>Answers in planned-development or conditionally rezoned districts, and answers from an unadopted draft code, are capped at C.</li>
+        <li>Every answer says why its grade is not higher.</li>
+      </ul>
+    </section>
+
+    <section class="c-sec" id="state" aria-labelledby="state-h">
+      <h2 id="state-h" class="c-h2">State law comes first</h2>
+      <p class="c-p">
+        Where a state rule overrides or caps local zoning for a use, the answer shows the state rule before the local status, with the
+        conditions that limit what the rule covers. The local status is never hidden or struck through.
+      </p>
+      <dl class="c-defs">
+        {effects.map((e) => (
+          <div><dt class="c-effect">{EFFECT_WORD[e]}</dt><dd>{PREEMPTION_TEXT[e]}</dd></div>
+        ))}
+      </dl>
+      <p class="c-p">State rules by state: {states.map((s, i) => <>{i > 0 && ', '}<a href={href.state(s)}>{stateName(s)}</a></>)}.</p>
+    </section>
+
+    <section class="c-sec" id="withheld" aria-labelledby="withheld-h">
+      <h2 id="withheld-h" class="c-h2">Not published</h2>
+      <p class="c-p">{withheldGloss} This release holds back {num(c.withheld)} answers and publishes {num(c.published)}.</p>
+      <ul class="c-reasons">
+        {withheldReasons().map((w) => (
+          <li data-withheld-gate={w.gate}><StatusMark status="withheld" word={false} /> <span class="c-count">{num(w.n)}</span> <span>{w.reason}</span></li>
+        ))}
+      </ul>
+    </section>
+
+    <div class="c-sec"><Accuracy full /></div>
+
+    <section class="c-sec" id="limits" aria-labelledby="limits-h">
+      <h2 id="limits-h" class="c-h2">Limits</h2>
+      <ul class="c-list">
+        <li>Agreement between models is not agreement with the law. Models that read the same ambiguous passage the same wrong way agree, and nothing here catches it.</li>
+        <li>{num(c.byPublishedGrade.A ?? 0)} answers in this release are grade A, the grade for an answer a person has checked against its source.</li>
+        <li>An answer is per district. It says nothing about a specific parcel, its overlays, conditions of a rezoning, or what a planning department will decide.</li>
+        <li>Codes change. Check the source date and the date the answer was last checked, which every answer shows.</li>
+        <li>An amendment or moratorium in force is shown only where it has been recorded.</li>
+      </ul>
+      <p class="c-p">Found something wrong? <a href={href.corrections()}>Send a correction</a>.</p>
+    </section>
+  </div>
+</Layout>
