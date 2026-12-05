@@ -19,6 +19,7 @@ const key = c.evidence.kind === 'table' && c.evidence.symbol ? tableKey(j, c.evi
 const g = c.gradeView
 const preempted = !!(c.preemption && c.stateRule)
 const ev = c.evidence
+const PENDING_KIND: Record<string, string> = { moratorium: 'moratorium', pending_text_amendment: 'pending text amendment' }
 const labels: string[] = []
 if (c.isStale) labels.push('Stale')
 if (c.parcel_specific) labels.push('Parcel-specific: the rezoning case governs')
@@ -91,6 +92,14 @@ if (c.code_status === 'unadopted_draft') labels.push('Unadopted draft code')
         <li><span class="ra-num">5</span><span class="k">Grade</span><span class="v">{g.grade}{g.causes.length ? ` · ${g.causes.length} cause${g.causes.length > 1 ? 's' : ''} above` : ' · no cap applies'}</span></li>
       </ol>
 
+      {c.pending.length > 0 && (
+        <div class="ra-amend ra-amend--pending">
+          <p class="ra-label">Pending amendments and moratoria touching this entry</p>
+          {c.pending.map((a) => (
+            <p><a href={a.source.url}>{a.id}</a>, {PENDING_KIND[a.kind] ?? 'amendment'}, {a.status}{a.dates?.effective && <>, effective {a.dates.effective}</>}{a.dates?.expires && <>, expires {a.dates.expires}</>}: <q data-verbatim>{a.quote}</q>{a.section && <> § {a.section}</>}</p>
+          ))}
+        </div>
+      )}
       {c.amendments.length > 0 && (
         <div class="ra-amend">
           <p class="ra-label">Adopted amendments touching this entry</p>

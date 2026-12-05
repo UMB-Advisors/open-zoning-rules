@@ -76,7 +76,11 @@ export interface GradeView {
 export interface Cell extends RawCell {
   districtSlug: string; districtName: string
   gradeView: GradeView; isStale: boolean
-  stateRule?: StateRule; amendments: Amendment[]
+  stateRule?: StateRule
+  /** Adopted records touching the cell. */
+  amendments: Amendment[]
+  /** Pending text amendments and moratoria in force touching the cell (isPendingAmendment); each makes it stale. */
+  pending: Amendment[]
 }
 export interface WithheldCell {
   jurisdiction_id: string; district_code: string; use_class: string; gate: string; reason: string
@@ -190,9 +194,24 @@ export const GRADE_LABEL: Record<Grade, string> = {
   C: 'Unconfirmed: extracted and quote-checked, but not confirmed by two reviewers, or capped.',
 }
 
+/** True when the amendment's jurisdiction, use classes and districts cover the cell; `*` matches any
+ *  use class or district (pipeline/ozr/grade.py _pending, gates.py amendment checks). */
+export function amendmentTouches(a: Amendment, c: { jurisdiction_id: string; district_code: string; use_class: string }): boolean {
+  return a.jurisdiction_id === c.jurisdiction_id
+    && (a.use_classes.includes('*') || a.use_classes.includes(c.use_class))
+    && (a.districts.includes('*') || a.districts.includes(c.district_code))
+}
+
+/** pipeline/ozr/grade.py _pending: only a moratorium or a pending text amendment counts, and not once it
+ *  is expired, withdrawn or repealed. An adopted moratorium is in force, so it counts. */
+export function isPendingAmendment(a: Amendment): boolean {
+  return (a.kind === 'moratorium' || a.kind === 'pending_text_amendment') && !['expired', 'withdrawn', 'repealed'].includes(a.status)
+}
+
 /** Grade after the build-time staleness drop, with every reason it is not higher (pipeline/ozr/grade.py rules). */
 export function gradeView(cell: RawCell, today: string, staleAfterMonths: number, pendingAmendment: boolean): { view: GradeView; isStale: boolean } {
-  const isStale = pendingAmendment || today > addMonths(cell.checked_at, staleAfterMonths)
+  const overdue = today > addMonths(cell.checked_at, staleAfterMonths)
+  const isStale = cell.stale || pendingAmendment || overdue
   // the release's grade already includes a drop if it was stale at release time
   const grade = isStale && !cell.stale ? GRADE_DROP[cell.confidence] : cell.confidence
   const causes: string[] = []
@@ -200,9 +219,9 @@ export function gradeView(cell: RawCell, today: string, staleAfterMonths: number
   if (cell.review === 'disputed') causes.push('The reviewer models disagreed with the extracted answer.')
   if (cell.parcel_specific) causes.push('Planned-development or conditionally rezoned district: the rezoning case file governs each parcel, so the grade is capped at C.')
   if (cell.code_status === 'unadopted_draft') causes.push('The cited code is an unadopted draft, so the grade is capped at C.')
-  if (isStale) causes.push(pendingAmendment
-    ? 'An amendment is pending, so the cell is treated as stale and drops one grade.'
-    : `The source has not been re-checked for ${staleAfterMonths} months, so the cell drops one grade.`)
+  if (pendingAmendment) causes.push('A pending amendment or a moratorium in force touches this entry (shown with it), so it is treated as stale and drops one grade.')
+  else if (overdue) causes.push(`The source has not been re-checked for ${staleAfterMonths} months, so the cell drops one grade.`)
+  else if (cell.stale) causes.push('The release marked this entry stale, so it was released one grade lower.')
   return { view: { grade, published: cell.confidence, label: GRADE_LABEL[grade], causes }, isStale }
 }
 
@@ -257,10 +276,9 @@ export function loadRelease(dir = RELEASE_DIR, today = process.env.BUILD_DATE ??
     const j = jById.get(c.jurisdiction_id)
     if (!j) throw new ReleaseError(`cell for unknown jurisdiction ${c.jurisdiction_id}`)
     const d = j.districts.find((x) => x.district_code === c.district_code)
-    const touching = amendments.filter((a) => a.jurisdiction_id === c.jurisdiction_id
-      && a.use_classes.includes(c.use_class) && a.districts.includes(c.district_code))
-    const pending = touching.some((a) => a.status !== 'adopted')
-    const { view, isStale } = gradeView(c, today, manifest.stale_after_months, pending)
+    const touching = amendments.filter((a) => amendmentTouches(a, c))
+    const pending = touching.filter(isPendingAmendment)
+    const { view, isStale } = gradeView(c, today, manifest.stale_after_months, pending.length > 0)
     let stateRule: StateRule | undefined
     if (c.preemption) {
       stateRule = ruleById.get(c.preemption.state_rule_id)
@@ -271,7 +289,8 @@ export function loadRelease(dir = RELEASE_DIR, today = process.env.BUILD_DATE ??
       // internal run references are never rendered (PRD section 3)
       history: c.history.map(({ date, from, to }) => ({ date, from, to })),
       districtSlug: slugsById.get(c.jurisdiction_id)?.get(c.district_code) ?? fail(`no slug for ${c.jurisdiction_id} ${c.district_code}: the district is not in jurisdictions.json`), districtName: d?.district_name ?? c.district_code,
-      gradeView: view, isStale, stateRule, amendments: touching.filter((a) => a.status === 'adopted'),
+      gradeView: view, isStale, stateRule, pending,
+      amendments: touching.filter((a) => a.status === 'adopted' && !isPendingAmendment(a)),
     }
   })
 

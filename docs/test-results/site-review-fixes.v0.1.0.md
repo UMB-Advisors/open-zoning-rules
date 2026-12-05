@@ -80,3 +80,42 @@ green, `pnpm exec vitest run tests/review.test.ts -t "Cell renders the amendment
  Test Files  1 passed (1)
       Tests  1 passed | 2 skipped (3)
 ```
+
+## 4. Amendments and staleness diverge from pipeline/ozr/grade.py _pending (release.ts:191, 256, 270)
+
+Two findings merged (Claude, and Codex with Gemini). Tests: `review.test.ts` describe "amendments follow pipeline/ozr/grade.py _pending". Fix: `amendmentTouches` honours `*` in use classes and districts; `isPendingAmendment` counts only a moratorium or pending text amendment that is not expired, withdrawn or repealed; `gradeView` treats a release-stale cell as stale (label and cause kept, no second drop); each cell carries `pending`, which `Cell` and `llms-full.txt` show with the quote verbatim.
+
+red, `pnpm exec vitest run tests/review.test.ts -t "grade.py _pending"`:
+
+```
+   ↓ an amendment without dates or section renders (schema/amendment.schema.json makes both optional) > Cell renders the amendment with no TypeError, no dangling § and no "undefined"
+   × amendments follow pipeline/ozr/grade.py _pending, and pending ones show on the cells they touch > matches the * wildcard in use_classes and districts 4ms
+   × amendments follow pipeline/ozr/grade.py _pending, and pending ones show on the cells they touch > counts only moratoria and pending text amendments not expired, withdrawn or repealed 0ms
+   × amendments follow pipeline/ozr/grade.py _pending, and pending ones show on the cells they touch > keeps the Stale label and its cause on a cell the release already marked stale, without a second drop 2ms
+     → expected false to be true // Object.is equality
+   × amendments follow pipeline/ozr/grade.py _pending, and pending ones show on the cells they touch > a countywide moratorium in force makes every cell it touches stale and shows on the cell; a withdrawn one does nothing 59ms
+     → expected false to be true // Object.is equality
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 4 ⎯⎯⎯⎯⎯⎯⎯
+ FAIL  tests/review.test.ts > amendments follow pipeline/ozr/grade.py _pending, and pending ones show on the cells they touch > matches the * wildcard in use_classes and districts
+TypeError: (0 , amendmentTouches) is not a function
+ FAIL  tests/review.test.ts > amendments follow pipeline/ozr/grade.py _pending, and pending ones show on the cells they touch > counts only moratoria and pending text amendments not expired, withdrawn or repealed
+TypeError: (0 , isPendingAmendment) is not a function
+ FAIL  tests/review.test.ts > amendments follow pipeline/ozr/grade.py _pending, and pending ones show on the cells they touch > keeps the Stale label and its cause on a cell the release already marked stale, without a second drop
+AssertionError: expected false to be true // Object.is equality
+- Expected
++ Received
+ FAIL  tests/review.test.ts > amendments follow pipeline/ozr/grade.py _pending, and pending ones show on the cells they touch > a countywide moratorium in force makes every cell it touches stale and shows on the cell; a withdrawn one does nothing
+AssertionError: expected false to be true // Object.is equality
+- Expected
++ Received
+ Test Files  1 failed (1)
+      Tests  4 failed | 3 skipped (7)
+```
+
+green, `pnpm exec vitest run tests/review.test.ts -t "grade.py _pending"`:
+
+```
+ ✓ tests/review.test.ts (7 tests | 3 skipped) 166ms
+ Test Files  1 passed (1)
+      Tests  4 passed | 3 skipped (7)
+```

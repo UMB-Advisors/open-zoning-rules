@@ -2,11 +2,15 @@
 // the finding it covers; every test here was run failing first against the unfixed code
 // (docs/test-results/site-review-fixes.v0.1.0.md).
 import { experimental_AstroContainer as AstroContainer } from 'astro/container'
+import { createHash } from 'node:crypto'
+import { cpSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
 import { parse } from 'node-html-parser'
 import { beforeAll, describe, expect, it } from 'vitest'
 import Cell from '../src/components/Cell.astro'
 import Method from '../src/pages/method.astro'
-import { addMonths, release } from '../src/lib/release'
+import { RELEASE_DIR, addMonths, amendmentTouches, gradeView, isPendingAmendment, loadRelease, release, type Amendment } from '../src/lib/release'
 
 const r = release()
 let container: AstroContainer
@@ -47,5 +51,65 @@ describe('an amendment without dates or section renders (schema/amendment.schema
     expect(amend.text).toContain('date unknown')
     expect(amend.text).not.toContain('undefined')
     expect(amend.text).not.toMatch(/§\s*$/m)
+  })
+})
+
+// A release copy with one file replaced and its manifest sha256 recomputed, so the hash check passes.
+function releaseWith(file: string, body: string): string {
+  const dir = mkdtempSync(join(tmpdir(), 'ozr-review-'))
+  cpSync(RELEASE_DIR, dir, { recursive: true })
+  writeFileSync(join(dir, file), body)
+  const manifest = JSON.parse(readFileSync(join(dir, 'manifest.json'), 'utf8'))
+  manifest.files.find((f: { path: string }) => f.path === file).sha256 = createHash('sha256').update(body).digest('hex')
+  writeFileSync(join(dir, 'manifest.json'), JSON.stringify(manifest))
+  return dir
+}
+const amendment = (x: Partial<Amendment>): Amendment => ({
+  id: 'amd', jurisdiction_id: 'us-00001', kind: 'moratorium', status: 'active', use_classes: ['datacenter'], districts: ['A'],
+  quote: 'q', source: { id: 's', url: 'https://example.gov/m.pdf' }, ...x,
+})
+
+describe('amendments follow pipeline/ozr/grade.py _pending, and pending ones show on the cells they touch', () => {
+  const cell = { jurisdiction_id: 'us-00001', district_code: 'A', use_class: 'datacenter' }
+  it('matches the * wildcard in use_classes and districts', () => {
+    expect(amendmentTouches(amendment({ districts: ['*'] }), cell)).toBe(true)
+    expect(amendmentTouches(amendment({ use_classes: ['*'], districts: ['*'] }), cell)).toBe(true)
+    expect(amendmentTouches(amendment({ districts: ['B'] }), cell)).toBe(false)
+    expect(amendmentTouches(amendment({ jurisdiction_id: 'us-00002', districts: ['*'] }), cell)).toBe(false)
+  })
+  it('counts only moratoria and pending text amendments not expired, withdrawn or repealed', () => {
+    expect(isPendingAmendment(amendment({ kind: 'moratorium', status: 'active' }))).toBe(true)
+    expect(isPendingAmendment(amendment({ kind: 'moratorium', status: 'adopted' }))).toBe(true)
+    expect(isPendingAmendment(amendment({ kind: 'pending_text_amendment', status: 'introduced' }))).toBe(true)
+    expect(isPendingAmendment(amendment({ kind: 'pending_text_amendment', status: 'withdrawn' }))).toBe(false)
+    expect(isPendingAmendment(amendment({ kind: 'moratorium', status: 'expired' }))).toBe(false)
+    expect(isPendingAmendment(amendment({ kind: 'use_determination', status: 'pending' }))).toBe(false)
+    expect(isPendingAmendment(amendment({ kind: 'adopted_text_amendment', status: 'adopted' }))).toBe(false)
+  })
+  it('keeps the Stale label and its cause on a cell the release already marked stale, without a second drop', () => {
+    const c = r.cells.find((x) => x.confidence === 'C' && !x.isStale)!
+    const { view, isStale } = gradeView({ ...c, stale: true }, c.checked_at, 12, false)
+    expect(isStale).toBe(true)
+    expect(view.grade).toBe('C')
+    expect(view.causes.some((x) => /stale/i.test(x))).toBe(true)
+  })
+  it('a countywide moratorium in force makes every cell it touches stale and shows on the cell; a withdrawn one does nothing', async () => {
+    const c = r.cells.find((x) => x.confidence === 'B' && !x.isStale)!
+    const base = JSON.parse(readFileSync(join(RELEASE_DIR, 'amendments.json'), 'utf8'))
+    const mor = { id: 'test-moratorium', jurisdiction_id: c.jurisdiction_id, kind: 'moratorium', status: 'active', dates: { effective: '2026-09-01' }, use_classes: [c.use_class], districts: ['*'], quote: 'No application for this use shall be accepted during the moratorium.', section: 'Ord. 1', source: { id: 'm', url: 'https://example.gov/m.pdf' } }
+    const loaded = loadRelease(releaseWith('amendments.json', JSON.stringify([...base, mor])), '2026-11-30')
+    const touched = loaded.cells.filter((x) => x.jurisdiction_id === c.jurisdiction_id && x.use_class === c.use_class)
+    expect(touched.length).toBeGreaterThan(1)
+    for (const x of touched) expect(x.isStale).toBe(true)
+    const got = touched.find((x) => x.district_code === c.district_code)!
+    expect(got.gradeView.grade).toBe('C')
+    const html = await render(Cell, { cell: got, heading: 'h' })
+    expect(html.querySelectorAll('[data-verbatim]').some((e) => e.text.includes(mor.quote))).toBe(true)
+    expect(html.querySelector(`a[href="${mor.source.url}"]`)).not.toBeNull()
+
+    const withdrawn = { ...mor, id: 'test-withdrawn', kind: 'pending_text_amendment', status: 'withdrawn', districts: [c.district_code] }
+    const w = loadRelease(releaseWith('amendments.json', JSON.stringify([...base, withdrawn])), '2026-11-30').cells.find((x) => x.jurisdiction_id === c.jurisdiction_id && x.district_code === c.district_code && x.use_class === c.use_class)!
+    expect(w.isStale).toBe(false)
+    expect(w.gradeView.grade).toBe('B')
   })
 })
