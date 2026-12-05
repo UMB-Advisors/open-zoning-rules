@@ -58,6 +58,18 @@ Everything else in /site-build still applies: brief and media audit, three rende
 
 Agents create no Cloudflare accounts, Workers, Access policies, tokens or DNS records; a human does.
 
+Set up 2026-12-04 in the UMB Advisors Cloudflare account, in Dustin's signed-in browser at his direction (the GitHub app install was his):
+
+| Setting | State |
+|---|---|
+| Worker `open-zoning-rules-site` | Created from Hello World; replaced by the first Workers Build of `main` |
+| workers.dev production URL | Off (returns 404) |
+| Preview URLs `*-open-zoning-rules-site.umb-advisors.workers.dev` | On |
+| Worker Access | All traffic, policy "UMB partners (@umbadvisors.com)" |
+| Workers Builds | `UMB-Advisors/open-zoning-rules`, production branch `main`, root `site`, build `pnpm build`, deploy `npx wrangler deploy`; preview branches on, preview command `npx wrangler preview`; `NODE_VERSION=22` on both |
+
+Launch checklist (phase 2b only): switch Worker Access to "Previews only", attach zoning.umbadvisors.com, remove `public/_headers` noindex, then IndexNow.
+
 Cross-model review: Codex is over its usage limit until 2026-12-05 20:17 PST, so Gemini (`agy-review`) runs the cross-model stage until then and a Codex round is owed on every PR reviewed in that window.
 
 ## AI search readiness (SPEC R24)
@@ -83,3 +95,4 @@ Cross-model review: Codex is over its usage limit until 2026-12-05 20:17 PST, so
 | 2026-11-30 | Product name: open-zoning-rules (the dataset's name, no new brand) | Dustin |
 | 2026-11-30 | Training bots allowed; direction screenshots and directions B and C kept out of the public history; push and draft PR approved | Dustin |
 | 2026-11-30 | Public landing page: yes (`/`, PRD section 3), public only after phase 2b | Dustin |
+| 2026-12-04 | Preview Access uses the existing UMB partners policy (all @umbadvisors.com), not dustin@ alone | Dustin |
