@@ -1,0 +1,42 @@
+---
+// The state-law layer. It is always rendered before the local status it lies over.
+import { PREEMPTION_TEXT, type PreemptionEffect, type StateRule } from '../../lib/release'
+import { EFFECT_WORD, roman } from './data'
+interface Props {
+  rule: StateRule; effect: PreemptionEffect
+  /** full: text, citation, quote, conditions. ref: text and citation, conditions referenced to a full block printed above (refId). */
+  mode?: 'full' | 'ref'; refId?: string; id?: string; headingLevel?: 2 | 3 | 4
+}
+const { rule, effect, mode = 'full', refId, id, headingLevel = 3 } = Astro.props
+const H = `h${headingLevel}`
+const n = rule.conditions?.length ?? 0
+const Tag = mode === 'full' ? 'section' : 'div'
+---
+<Tag class:list={['ra-state', `ra-state--${mode}`]} id={id} aria-label={mode === 'full' ? `State law: ${EFFECT_WORD[effect]}` : undefined}>
+  <p class="ra-state__kicker"><span class="ra-state__seal" aria-hidden="true">§</span> State law, read first <span class="ra-state__effect">{EFFECT_WORD[effect]}</span></p>
+  {mode === 'full' && <H class="ra-state__title">{rule.citation}</H>}
+  <p class="ra-state__text">{PREEMPTION_TEXT[effect]}</p>
+  {mode === 'ref' && (
+    <p class="ra-state__cite">
+      <a href={rule.url}>{rule.citation}</a>
+      {n > 0 && refId && <> · <a href={`#${refId}`}>the rule in full above</a></>}
+    </p>
+  )}
+  {mode === 'ref' && n > 0 && (
+    <p class="ra-state__condrun"><span class="ra-label">Conditions</span> {rule.conditions!.map((c, i) => <>{i > 0 && ' '}<span class="ra-num">({roman(i)})</span>{c}</>)}</p>
+  )}
+  {mode === 'full' && (
+    <>
+      {rule.quote && <blockquote class="ra-state__quote"><p>{rule.quote}</p></blockquote>}
+      <p class="ra-state__src">
+        <a href={rule.url}>{rule.citation}</a>
+        {(rule as StateRule & { checked_at?: string }).checked_at && <> · checked {(rule as StateRule & { checked_at?: string }).checked_at}</>}
+      </p>
+      {n > 0 && (
+        <ol class="ra-state__conds" aria-label="Conditions of the state rule">
+          {rule.conditions!.map((c, i) => <li><span class="ra-num">{roman(i)}</span><span>{c}</span></li>)}
+        </ol>
+      )}
+    </>
+  )}
+</Tag>

@@ -1,0 +1,11 @@
+---
+import { release } from '../../lib/release'
+interface Props { compact?: boolean }
+const { compact = false } = Astro.props
+const notice = release().manifest.reliance_notice
+---
+<aside class:list={['ra-rely', { 'ra-rely--compact': compact }]} aria-label="Reliance notice">
+  <p class="ra-rely__kicker">Reliance notice <span>from the release manifest, verbatim</span></p>
+  <p class="ra-rely__text">{notice}</p>
+  <p class="ra-rely__warranty">Published as is, with no warranty.</p>
+</aside>

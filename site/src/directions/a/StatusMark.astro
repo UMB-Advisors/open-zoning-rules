@@ -1,0 +1,17 @@
+---
+// Status is always word + shape. Colour is a third cue, never the only one.
+import { STATUS_WORD } from './data'
+interface Props { status: 'permitted' | 'conditional' | 'prohibited' | 'unlisted' | 'withheld'; size?: number; word?: boolean; prefix?: string }
+const { status, size = 14, word = true, prefix } = Astro.props
+const label = status === 'withheld' ? 'Not published' : STATUS_WORD[status]
+---
+<span class={`smark smark--${status}`}>
+  <svg width={size} height={size} viewBox="0 0 16 16" aria-hidden="true" focusable="false">
+    {status === 'permitted' && <rect x="1.5" y="1.5" width="13" height="13" fill="currentColor" />}
+    {status === 'conditional' && <><rect x="1.5" y="1.5" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.5" /><path d="M1.5 14.5 L14.5 1.5 L14.5 14.5 Z" fill="currentColor" /></>}
+    {status === 'prohibited' && <><rect x="1.5" y="1.5" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.5" /><path d="M4 4 L12 12 M12 4 L4 12" stroke="currentColor" stroke-width="1.6" /></>}
+    {status === 'unlisted' && <rect x="1.5" y="1.5" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.5" stroke-dasharray="2.2 2" />}
+    {status === 'withheld' && <><rect x="1.5" y="1.5" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.5" /><path d="M1.5 6 L6 1.5 M1.5 10.5 L10.5 1.5 M1.5 14.5 L14.5 1.5 M6 14.5 L14.5 6 M10.5 14.5 L14.5 10.5" stroke="currentColor" stroke-width="1" /></>}
+  </svg>
+  {word && <span class="smark__word">{prefix}{label}</span>}
+</span>
