@@ -57,3 +57,26 @@ green, `pnpm exec vitest run tests/review.test.ts -t "says so on the cell and on
  Test Files  1 passed (1)
       Tests  1 passed | 1 skipped (2)
 ```
+
+## 3. Amendment dates and section read without a guard (Cell.astro:98)
+
+Test: `review.test.ts` "Cell renders the amendment with no TypeError". Both fields are optional in `schema/amendment.schema.json`. Fix: the `Amendment` type marks them optional, so strict TypeScript flags every read; `Cell` and `machine.ts` guard them.
+
+red, `pnpm exec vitest run tests/review.test.ts -t "Cell renders the amendment"`:
+
+```
+   × an amendment without dates or section renders (schema/amendment.schema.json makes both optional) > Cell renders the amendment with no TypeError, no dangling § and no "undefined" 8ms
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+ FAIL  tests/review.test.ts > an amendment without dates or section renders (schema/amendment.schema.json makes both optional) > Cell renders the amendment with no TypeError, no dangling § and no "undefined"
+TypeError: Cannot read properties of undefined (reading 'adopted')
+ Test Files  1 failed (1)
+      Tests  1 failed | 2 skipped (3)
+```
+
+green, `pnpm exec vitest run tests/review.test.ts -t "Cell renders the amendment"`:
+
+```
+ ✓ tests/review.test.ts (3 tests | 2 skipped) 13ms
+ Test Files  1 passed (1)
+      Tests  1 passed | 2 skipped (3)
+```

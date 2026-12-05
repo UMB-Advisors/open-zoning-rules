@@ -99,7 +99,7 @@ function cellText(c: Cell): string[] {
   if (c.evidence.kind === 'table' && c.evidence.symbol) out.push(`Table: row "${c.evidence.row_label ?? ''}", column "${c.evidence.column_header ?? ''}", symbol "${c.evidence.symbol}".`)
   if (c.definition_evidence) out.push(`Definition (${c.definition_evidence.section}):`, c.definition_evidence.quote)
   if (c.notes) out.push('Note:', c.notes)
-  for (const a of c.amendments) out.push(`Amendment (${a.kind}, ${a.status}, ${a.section}):`, a.quote)
+  for (const a of c.amendments) out.push(`Amendment (${a.kind}, ${a.status}${a.section ? `, ${a.section}` : ''}):`, a.quote)
   out.push(`Source: ${c.source.url} (${formatSourceDate(c.source.date)}). Checked ${c.checked_at}.`)
   out.push(`Cite as: ${abs(href.cell(c))}`, '')
   return out

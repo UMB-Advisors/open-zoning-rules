@@ -54,8 +54,10 @@ export type PreemptionEffect = Exclude<StateRule['effect'], 'none_found'>
 export interface Source { source_id: string; jurisdiction_id: string; kind: string; url: string; source_date: string }
 export interface UseClass { id: string; name: string; covers: string }
 export interface Amendment {
-  id: string; jurisdiction_id: string; kind: string; status: string; dates: Record<string, string>
-  use_classes: string[]; districts: string[]; quote: string; section: string
+  id: string; jurisdiction_id: string; kind: string; status: string
+  /** Both optional in schema/amendment.schema.json; every reader guards them. */
+  dates?: { introduced?: string; adopted?: string; effective?: string; expires?: string }
+  use_classes: string[]; districts: string[]; quote: string; section?: string
   source: { id: string; url: string }
 }
 export interface Manifest {

@@ -95,7 +95,7 @@ if (c.code_status === 'unadopted_draft') labels.push('Unadopted draft code')
         <div class="ra-amend">
           <p class="ra-label">Adopted amendments touching this entry</p>
           {c.amendments.map((a) => (
-            <p><a href={a.source.url}>{a.id}</a>, adopted {a.dates.adopted ?? 'date unknown'}: <q data-verbatim>{a.quote}</q> § {a.section}</p>
+            <p><a href={a.source.url}>{a.id}</a>, adopted {a.dates?.adopted ?? 'date unknown'}: <q data-verbatim>{a.quote}</q>{a.section && <> § {a.section}</>}</p>
           ))}
         </div>
       )}

@@ -4,6 +4,7 @@
 import { experimental_AstroContainer as AstroContainer } from 'astro/container'
 import { parse } from 'node-html-parser'
 import { beforeAll, describe, expect, it } from 'vitest'
+import Cell from '../src/components/Cell.astro'
 import Method from '../src/pages/method.astro'
 import { addMonths, release } from '../src/lib/release'
 
@@ -33,5 +34,18 @@ describe('review=single means one reviewer answer passed the checks, not that on
     const text = (await render(Method)).text
     expect(text).not.toMatch(/only one reviewer (model )?ran/i)
     expect(text).toContain('only one reviewer’s answer passed the checks')
+  })
+})
+
+describe('an amendment without dates or section renders (schema/amendment.schema.json makes both optional)', () => {
+  it('Cell renders the amendment with no TypeError, no dangling § and no "undefined"', async () => {
+    const c = r.cells.find((x) => x.evidence.kind === 'prose')!
+    const a = { id: 'amd-x', jurisdiction_id: c.jurisdiction_id, kind: 'adopted_text_amendment', status: 'adopted', use_classes: [c.use_class], districts: [c.district_code], quote: 'Amended text.', source: { id: 's', url: 'https://example.gov/a.pdf' } }
+    const html = await render(Cell, { cell: { ...c, amendments: [a] }, heading: 'h' })
+    const amend = html.querySelector('.ra-amend')!
+    expect(amend.text).toContain('Amended text.')
+    expect(amend.text).toContain('date unknown')
+    expect(amend.text).not.toContain('undefined')
+    expect(amend.text).not.toMatch(/§\s*$/m)
   })
 })
