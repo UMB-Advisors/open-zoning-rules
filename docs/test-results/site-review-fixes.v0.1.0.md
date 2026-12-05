@@ -200,3 +200,31 @@ green, `pnpm exec vitest run tests/review.test.ts -t "Fauquier BP utility_genera
  Test Files  1 passed (1)
       Tests  1 passed | 9 skipped (10)
 ```
+
+## 8. StateLayer full mode drops the rule setbacks (StateLayer.astro:40)
+
+Test: `review.test.ts` "the Lake County cannabis pair page shows the 500 ft school setback". Fix: full mode shows setbacks under "The rule covers only this", at the conditions size, the place verbatim; /state drops its own setback rows so they are not shown twice.
+
+red, `pnpm exec vitest run tests/review.test.ts -t "500 ft school setback"`:
+
+```
+   ↓ an amendment without dates or section renders (schema/amendment.schema.json makes both optional) > Cell renders the amendment with no TypeError, no dangling § and no "undefined"
+   × StateLayer full mode shows the rule setbacks > the Lake County cannabis pair page shows the 500 ft school setback of fl-cannabis_cultivation_processing 14ms
+     → expected '§ State law, read first State sitings…' to contain '500 ft from real property of a public…'
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+ FAIL  tests/review.test.ts > StateLayer full mode shows the rule setbacks > the Lake County cannabis pair page shows the 500 ft school setback of fl-cannabis_cultivation_processing
+AssertionError: expected '§ State law, read first State sitings…' to contain '500 ft from real property of a public…'
+Expected: "500 ft from real property of a public or private elementary, middle or secondary school"
+Received: "§ State law, read first State sitings. 381.986(11), F.S. (created by ch. 2017-232)State siting: for facilities the state rule covers, state law decides siting, not the local status below.Regulation of cultivation, processing, and delivery of marijuana by medical marijuana treatment center
+ Test Files  1 failed (1)
+      Tests  1 failed | 10 skipped (11)
+```
+
+
+green, `pnpm exec vitest run tests/review.test.ts -t "500 ft school setback"`:
+
+```
+ ✓ tests/review.test.ts (11 tests | 10 skipped) 29ms
+ Test Files  1 passed (1)
+      Tests  1 passed | 10 skipped (11)
+```

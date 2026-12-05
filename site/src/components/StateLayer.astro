@@ -16,6 +16,7 @@ interface Props {
 const { rule, effect, mode = 'full', refId, id, headingLevel = 3, tally } = Astro.props
 const H: 'h2' | 'h3' | 'h4' = headingLevel === 2 ? 'h2' : headingLevel === 4 ? 'h4' : 'h3'
 const n = rule.conditions?.length ?? 0
+const setbacks = rule.setbacks ?? []
 const Tag = mode === 'full' ? 'section' : 'div'
 const tagHref = refId ? `#${refId}` : href.state(rule.state)
 ---
@@ -46,13 +47,16 @@ const tagHref = refId ? `#${refId}` : href.state(rule.state)
             {rule.checked_at && <>{rule.citation && ' · '}checked {rule.checked_at}</>}
           </p>
         )}
-        {(n > 0 || tally) && (
+        {(n > 0 || setbacks.length > 0 || tally) && (
           <div class="ra-state__covers">
             <p class="ra-state__covers-h">The rule covers only this</p>
             {n > 0 && (
               <ol class="ra-state__conds" aria-label="Conditions of the state rule">
                 {rule.conditions!.map((c, i) => <li><span class="ra-num">{roman(i)}</span><span data-verbatim>{c}</span></li>)}
               </ol>
+            )}
+            {setbacks.length > 0 && (
+              <p class="ra-state__setbacks"><span class="ra-label">Setbacks</span> {setbacks.map((s, i) => <>{i > 0 && '; '}{`${s.value.toLocaleString('en-US')} ${s.unit} from `}<span data-verbatim>{s.from}</span></>)}</p>
             )}
             {tally && <p class="ra-state__tally">{tally}</p>}
           </div>

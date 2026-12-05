@@ -9,6 +9,7 @@ import { join } from 'node:path'
 import { parse } from 'node-html-parser'
 import { beforeAll, describe, expect, it } from 'vitest'
 import Cell from '../src/components/Cell.astro'
+import StateLayer from '../src/components/StateLayer.astro'
 import Method from '../src/pages/method.astro'
 import { RELEASE_DIR, addMonths, amendmentTouches, gradeView, isPendingAmendment, loadRelease, release, type Amendment } from '../src/lib/release'
 
@@ -145,5 +146,17 @@ describe('the source date comes from sources.json, never the fetch date a cell c
     const { llmsFullTxt } = await import('../src/lanes/c/machine')
     expect(llmsFullTxt()).toContain(`Source: ${c.source.url} (date unknown).`)
     expect(llmsFullTxt()).not.toContain(`Source: ${c.source.url} (2026-10-10).`)
+  })
+})
+
+describe('StateLayer full mode shows the rule setbacks', () => {
+  it('the Lake County cannabis pair page shows the 500 ft school setback of fl-cannabis_cultivation_processing', async () => {
+    const rule = r.stateRules.find((s) => s.id === 'fl-cannabis_cultivation_processing')!
+    expect(rule.setbacks?.length).toBeGreaterThan(0)
+    const html = await render(StateLayer, { rule, effect: rule.effect })
+    const s = rule.setbacks![0]
+    const text = html.text.replace(/\s+/g, ' ')
+    expect(text).toContain(`${s.value.toLocaleString('en-US')} ${s.unit} from ${s.from}`)
+    expect(html.querySelectorAll('[data-verbatim]').some((e) => e.text === s.from)).toBe(true)
   })
 })

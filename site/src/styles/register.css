@@ -176,7 +176,8 @@ body.ra {
 .ra-state__covers { display: grid; gap: 6px; border-top: 1px solid var(--state); padding-top: 10px; }
 /* borrowing C: the conditions are set at the same size as the effect they narrow */
 .ra-state__covers-h { font-size: 16.5px; line-height: 1.45; font-weight: 500; color: var(--state); }
-.ra-state__covers .ra-state__conds, .ra-state__tally { font-size: 16.5px; line-height: 1.45; }
+.ra-state__covers .ra-state__conds, .ra-state__tally, .ra-state__setbacks { font-size: 16.5px; line-height: 1.45; }
+.ra-state__setbacks { margin: 8px 0 0; }
 .ra-state--tag { display: inline-flex; padding: 4px 10px; gap: 0; border-left-width: 3px; font-family: var(--mono); font-size: 13px; font-weight: 600; letter-spacing: 0.04em; }
 .ra-state--tag a { color: var(--state); text-decoration: none; display: inline-flex; align-items: center; gap: 8px; min-height: 44px; }
 .ra-state--tag a:hover { text-decoration: underline; }
