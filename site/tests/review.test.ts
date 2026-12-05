@@ -13,6 +13,7 @@ import StateLayer from '../src/components/StateLayer.astro'
 import Method from '../src/pages/method.astro'
 import PairPage from '../src/pages/j/[jid]/[use].astro'
 import JPage from '../src/pages/j/[jid]/index.astro'
+import UsePage from '../src/pages/use/[use].astro'
 import { RELEASE_DIR, addMonths, amendmentTouches, gradeView, isPendingAmendment, loadRelease, release, type Amendment } from '../src/lib/release'
 
 const r = release()
@@ -216,5 +217,24 @@ describe('llms-full.txt carries every published answer in full, with the state r
     const c = r.cells.find((x) => x.absence_hits && x.absence_hits.length > 0)!
     const b = await blockOf(c)
     for (const h of c.absence_hits!) { expect(b).toContain(h.reason); expect(b).toContain(h.quote) }
+  })
+})
+
+describe('a count of preempted local bans is never a plain "prohibited"', () => {
+  it('/use/battery_storage puts the state rule before the Loudoun counts and marks the preempted ones', async () => {
+    const pre = r.cells.filter((c) => c.jurisdiction_id === 'us-51107' && c.use_class === 'battery_storage' && c.status === 'prohibited' && c.preemption)
+    expect(pre.length).toBeGreaterThan(0)
+    const html = await render(UsePage, {}, { use: 'battery_storage' })
+    const row = html.querySelectorAll('.b-table tbody tr').find((tr) => tr.querySelector('th a')?.getAttribute('href')?.includes('us-51107'))!
+    const text = row.text.replace(/\s+/g, ' ')
+    expect(text).toMatch(/Local ban preempted/)
+    expect(text).toContain(`${pre.length} under a state rule`)
+    expect(text.indexOf('Local ban preempted')).toBeLessThan(text.indexOf(`${pre.length} under a state rule`))
+  })
+  it('/j/us-51107/battery_storage gives the state rule count before the status tally', async () => {
+    const html = await render(PairPage, {}, { jid: 'us-51107', use: 'battery_storage' })
+    const tally = html.querySelector('.ra-lhead__tally')!.text.replace(/\s+/g, ' ')
+    expect(tally).toMatch(/under a state rule/)
+    expect(tally.indexOf('under a state rule')).toBeLessThan(tally.indexOf('Prohibited'))
   })
 })

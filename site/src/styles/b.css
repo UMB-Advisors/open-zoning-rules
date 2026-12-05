@@ -68,3 +68,6 @@
   .b-mark > a, .b-mark__plain { display: flex; width: 100%; border-width: 0 0 1px; }
   .b-facts > div { grid-template-columns: minmax(0, 1fr); gap: 2px; }
 }
+.b-table td.b-table__state { text-align: left; white-space: normal; font-family: var(--serif); font-size: 15px; }
+.b-table__state .ra-state--tag { margin: 0 4px 4px 0; }
+.b-table__none { color: var(--ink-3); }

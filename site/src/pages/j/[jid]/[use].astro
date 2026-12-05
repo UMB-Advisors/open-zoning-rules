@@ -48,6 +48,7 @@ const rowId = (slug: string) => `d-${slug}`
       <h1 class="ra-lhead__title">{useName} zoning in {placeName(j)}</h1>
       <p class="ra-lhead__tally">
         {cells.length} published district {cells.length === 1 ? 'entry' : 'entries'}
+        {preemptedCount > 0 && <span class="ra-lhead__t"><span aria-hidden="true">§</span> {preemptedCount} under a state rule, read first</span>}
         {groups.map((g) => <span class="ra-lhead__t"><StatusMark status={g.s} prefix={`${g.list.length} `} /></span>)}
         {withheld.length > 0 && <span class="ra-lhead__t"><StatusMark status="withheld" prefix={`${withheld.length} `} /></span>}
       </p>

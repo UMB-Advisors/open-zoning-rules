@@ -304,3 +304,36 @@ green, `pnpm exec vitest run tests/review.test.ts -t "llms-full.txt carries"`:
  Test Files  1 passed (1)
       Tests  4 passed | 14 skipped (18)
 ```
+
+## 11. Preempted local bans counted as plain "Prohibited" (use/[use].astro:65, j/[jid]/[use].astro:51)
+
+Tests: `review.test.ts` describe "a count of preempted local bans is never a plain prohibited". Fix: the /use counts table gets a "State law, read first" column of linked rule tags before the status counts, and every count that includes entries under a state rule carries a section mark and "n under a state rule"; the /use and pair-page tallies give the state rule count before the statuses.
+
+red, `pnpm exec vitest run tests/review.test.ts -t "never a plain"`:
+
+```
+   ↓ an amendment without dates or section renders (schema/amendment.schema.json makes both optional) > Cell renders the amendment with no TypeError, no dangling § and no "undefined"
+   × a count of preempted local bans is never a plain "prohibited" > /use/battery_storage puts the state rule before the Loudoun counts and marks the preempted ones 44ms
+     → expected ' Loudoun County, VA 010240 23 15 ' to match /Local ban preempted/
+   × a count of preempted local bans is never a plain "prohibited" > /j/us-51107/battery_storage gives the state rule count before the status tally 22ms
+     → expected ' 34 published district entries 10 Con…' to match /under a state rule/
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 2 ⎯⎯⎯⎯⎯⎯⎯
+ FAIL  tests/review.test.ts > a count of preempted local bans is never a plain "prohibited" > /use/battery_storage puts the state rule before the Loudoun counts and marks the preempted ones
+AssertionError: expected ' Loudoun County, VA 010240 23 15 ' to match /Local ban preempted/
+- Expected: 
++ Received: 
+ FAIL  tests/review.test.ts > a count of preempted local bans is never a plain "prohibited" > /j/us-51107/battery_storage gives the state rule count before the status tally
+AssertionError: expected ' 34 published district entries 10 Con…' to match /under a state rule/
+- Expected: 
++ Received: 
+ Test Files  1 failed (1)
+      Tests  2 failed | 18 skipped (20)
+```
+
+green, `pnpm exec vitest run tests/review.test.ts -t "never a plain"`:
+
+```
+ ✓ tests/review.test.ts (20 tests | 18 skipped) 59ms
+ Test Files  1 passed (1)
+      Tests  2 passed | 18 skipped (20)
+```
