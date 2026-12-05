@@ -68,7 +68,7 @@ Set up 2026-12-04 in the UMB Advisors Cloudflare account, in Dustin's signed-in 
 | Worker Access | All traffic, policy "UMB partners (@umbadvisors.com)" |
 | Workers Builds | `UMB-Advisors/open-zoning-rules`, production branch `main`, root `site`, build `pnpm build`, deploy `npx wrangler deploy`; preview branches on, preview command `npx wrangler preview`; `NODE_VERSION=22` on both |
 
-Launch checklist (phase 2b only): switch Worker Access to "Previews only", attach zoning.umbadvisors.com, remove `public/_headers` noindex, then IndexNow.
+Launch checklist (phase 2b only): a human adds the weekly scheduled rebuild workflow (PRD section 4, staleness), switch Worker Access to "Previews only", attach zoning.umbadvisors.com, remove `public/_headers` noindex, then IndexNow.
 
 Cross-model review: Codex is over its usage limit until 2026-12-05 20:17 PST, so Gemini (`agy-review`) runs the cross-model stage until then and a Codex round is owed on every PR reviewed in that window.
 
@@ -96,3 +96,4 @@ Cross-model review: Codex is over its usage limit until 2026-12-05 20:17 PST, so
 | 2026-11-30 | Training bots allowed; direction screenshots and directions B and C kept out of the public history; push and draft PR approved | Dustin |
 | 2026-11-30 | Public landing page: yes (`/`, PRD section 3), public only after phase 2b | Dustin |
 | 2026-12-04 | Preview Access uses the existing UMB partners policy (all @umbadvisors.com), not dustin@ alone | Dustin |
+| 2026-12-05 | Home fold states what this is, who it is for and where to start (place x use index); the assembled entry moves below it. Replaces addendum A fix 2. `site/docs/build-plan.v0.2.0.md` | Dustin |
