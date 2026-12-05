@@ -236,3 +236,24 @@ describe('denylist', () => {
     expect(f.checks()).toEqual(['denylist'])
   })
 })
+
+// ---------- review fixes (docs/test-results/site-review-fixes.v0.1.0.md) ----------
+
+describe('review: banned words in attributes and JSON-LD', () => {
+  it('fails on "legal advice" or "determination" in a title, aria-label or alt', () => {
+    for (const attr of ['title', 'aria-label', 'alt']) {
+      const f = fixture()
+      f.edit('ai/index.html', (s) => s.replace('<a href="/ai">AI</a>', `<a href="/ai" ${attr}="This is legal advice and a determination">AI</a>`))
+      expect(f.checks(), attr).toEqual(['banned-words'])
+    }
+  })
+  it('fails on site-written JSON-LD, and passes a verbatim release string inside it', () => {
+    const f = fixture()
+    f.edit('ai/index.html', (s) => s.replace('</head>', '<script type="application/ld+json">{"@type":"Dataset","description":"Each answer is a determination."}</script></head>'))
+    expect(f.checks()).toEqual(['banned-words'])
+    const g = fixture()
+    g.edit('ai/index.html', (s) => s.replace('</head>', `<script type="application/ld+json">${JSON.stringify({ '@type': 'Dataset', description: NOTE })}</script></head>`))
+    expect(g.run()).toEqual([])
+  })
+})
+

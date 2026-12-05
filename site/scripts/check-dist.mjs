@@ -162,8 +162,18 @@ export function checkDist({ distDir, releaseDir, slugsPath, site }) {
     // banned words
     if (BANNED_ANYWHERE.test(hay)) fail('banned-words', f, 'banned word anywhere')
     const site = parse(readFileSync(join(distDir, f), 'utf8'))
+    // JSON-LD is site copy too: its strings are scanned with every verbatim release string removed
+    const jsonLd = site.querySelectorAll('script[type="application/ld+json"]').map((el) => {
+      const strings = []
+      try { collectStrings(JSON.parse(el.text), (x) => strings.push(x)) } catch { strings.push(el.text) }
+      return strings.map((x) => stripVerbatim(x, verbatimLongestFirst)).join('\n')
+    })
     for (const el of site.querySelectorAll('[data-verbatim], [data-disclaimer], script, style')) el.remove()
-    const siteText = [site.text, ...site.querySelectorAll('meta[name="description"]').map((m) => m.getAttribute('content') ?? '')].join('\n')
+    // attribute values readers, screen readers and search engines consume; never URLs, ids, classes or data-*
+    const attrText = site.querySelectorAll('*').flatMap((el) => Object.entries(el.attributes)
+      .filter(([k]) => !SKIP_ATTRS.has(k.toLowerCase()) && !k.toLowerCase().startsWith('data-'))
+      .map(([, v]) => v))
+    const siteText = [site.text, ...attrText, ...jsonLd].join('\n')
     const m = siteText.match(BANNED_SITE)
     if (m) fail('banned-words', f, `"${m[0]}" in site-written text: ${context(siteText, m.index)}`)
   }
@@ -174,8 +184,7 @@ export function checkDist({ distDir, releaseDir, slugsPath, site }) {
     for (const s of internal) if (raw.includes(s)) fail('internal-data', f, `internal release value appears: ${s.slice(0, 80)}`)
     for (const k of ['matched_text', 'run_id']) if (raw.includes(k)) fail('internal-data', f, `internal key name ${k} appears`)
     if (BANNED_ANYWHERE.test(raw)) fail('banned-words', f, 'banned word anywhere')
-    let siteText = raw
-    for (const s of verbatimLongestFirst) siteText = siteText.split(s).join(' ')
+    const siteText = stripVerbatim(raw, verbatimLongestFirst)
     const m = siteText.match(BANNED_SITE)
     if (m) fail('banned-words', f, `"${m[0]}" in site-written text: ${context(siteText, m.index)}`)
     for (const u of raw.match(/https?:\/\/[^\s)<>"'\]]+/g) ?? []) {
@@ -246,6 +255,9 @@ function collectStrings(x, visit) {
 }
 
 const norm = (s) => String(s).replace(/\s+/g, ' ').trim()
+const stripVerbatim = (text, longestFirst) => longestFirst.reduce((acc, v) => acc.split(v).join(' '), text)
+/** Attributes that hold URLs, identifiers or styling, never prose. */
+const SKIP_ATTRS = new Set(['href', 'src', 'srcset', 'cite', 'action', 'id', 'class', 'style', 'rel', 'type', 'lang', 'charset', 'name', 'property', 'http-equiv', 'crossorigin', 'integrity', 'as', 'media', 'sizes', 'for', 'role', 'datetime', 'width', 'height', 'viewbox', 'd', 'fill', 'stroke', 'xmlns', 'aria-hidden', 'aria-labelledby', 'aria-describedby', 'aria-controls', 'tabindex', 'hidden', 'target'])
 const escapeRe = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
 const context = (s, i = 0) => norm(s.slice(Math.max(0, i - 40), i + 40))
 const diff = (want, got) => {

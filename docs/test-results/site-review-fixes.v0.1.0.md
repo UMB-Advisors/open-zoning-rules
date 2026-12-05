@@ -429,3 +429,38 @@ green, `pnpm exec vitest run tests/release-version.test.ts -t "one release versi
  Test Files  1 passed (1)
       Tests  3 passed (3)
 ```
+
+## 15. check-dist skips attributes and JSON-LD when scanning for banned words (check-dist.mjs:164)
+
+Tests: `check-dist.test.ts` describe "review: banned words in attributes and JSON-LD". Fix: prose attributes (title, aria-label, alt, content and the like; never URLs, ids, classes or data-*) and JSON-LD strings are scanned, with every verbatim release string removed from JSON-LD first, as the `.txt` scan does.
+
+red, `pnpm exec vitest run tests/check-dist.test.ts -t "review: banned words"`:
+
+```
+   × review: banned words in attributes and JSON-LD > fails on "legal advice" or "determination" in a title, aria-label or alt 11ms
+     → title: expected [] to deeply equal [ 'banned-words' ]
+   × review: banned words in attributes and JSON-LD > fails on site-written JSON-LD, and passes a verbatim release string inside it 3ms
+     → expected [] to deeply equal [ 'banned-words' ]
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 2 ⎯⎯⎯⎯⎯⎯⎯
+ FAIL  tests/check-dist.test.ts > review: banned words in attributes and JSON-LD > fails on "legal advice" or "determination" in a title, aria-label or alt
+AssertionError: title: expected [] to deeply equal [ 'banned-words' ]
+- Expected
++ Received
+ FAIL  tests/check-dist.test.ts > review: banned words in attributes and JSON-LD > fails on site-written JSON-LD, and passes a verbatim release string inside it
+AssertionError: expected [] to deeply equal [ 'banned-words' ]
+- Expected
++ Received
+ Test Files  1 failed (1)
+      Tests  2 failed | 23 skipped (25)
+```
+
+
+green, `pnpm exec vitest run tests/check-dist.test.ts -t "review: banned words"`:
+
+```
+ ✓ tests/check-dist.test.ts (25 tests | 23 skipped) 19ms
+ Test Files  1 passed (1)
+      Tests  2 passed | 23 skipped (25)
+```
+
+The widened scan passes on the real build: `pnpm build` ends with `check-dist: every check passed`.
