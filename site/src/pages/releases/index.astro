@@ -1,0 +1,51 @@
+---
+// /releases: every release, newest first, with how versioning works. Today there is one.
+import Layout from '../../components/Layout.astro'
+import { href } from '../../lib/href'
+import { release } from '../../lib/release'
+import { datasetJsonLd, num, releaseCounts } from '../../lanes/c/facts'
+import '../../styles/c.css'
+
+const m = release().manifest
+const c = releaseCounts()
+const releases = [{ version: m.version, published: m.published, licence: m.licence, published_n: c.published, withheld_n: c.withheld, places: c.jurisdictions }]
+---
+<Layout
+  title="Releases: open-zoning-rules"
+  description={`Every versioned release of open-zoning-rules, with its files, hashes and accuracy figures. The current release is ${m.version}.`}
+  breadcrumbs={[{ name: 'Releases', href: href.releases() }]}
+  jsonLd={datasetJsonLd()}
+>
+  <div class="c-page">
+    <header class="c-head">
+      <p class="ra-kicker">Versioned data</p>
+      <h1 class="c-h1">Releases</h1>
+      <p class="c-lede">
+        The data is published in numbered releases, so a citation can pin the one it used: a correction
+        or a new jurisdiction ships in a new release. Give the release number with the answer's URL when you cite it.
+      </p>
+    </header>
+
+    <section class="c-sec" aria-labelledby="list-h">
+      <h2 id="list-h" class="c-h2">All releases</h2>
+      <ol class="c-rels">
+        {releases.map((x) => (
+          <li class="c-rels__item">
+            <a class="c-rels__v" href={href.release(x.version)}>Release {x.version}</a>
+            <span class="c-rels__meta">Published {x.published} · {x.licence} · current</span>
+            <span class="c-rels__sum">{num(x.published_n)} published answers and {num(x.withheld_n)} not published, in {x.places} jurisdictions.</span>
+          </li>
+        ))}
+      </ol>
+    </section>
+
+    <section class="c-sec" aria-labelledby="more-h">
+      <h2 id="more-h" class="c-h2">Downloads</h2>
+      <p class="c-p">
+        Each release page lists its files with their sha256 hashes: JSON for every table, GeoParquet for the answers,
+        and the manifest that ties them together. The machine-readable index of this site is on
+        the <a href={href.ai()}>page for AI and machine readers</a>.
+      </p>
+    </section>
+  </div>
+</Layout>

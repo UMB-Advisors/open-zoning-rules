@@ -1,0 +1,88 @@
+---
+// /releases/<version>: the manifest, file hashes, downloads, the accuracy summary and the changelog
+// (PRD section 3). One page per pinned release; v0.1.0 is the only one today.
+import Layout from '../../components/Layout.astro'
+import Reliance from '../../components/Reliance.astro'
+import { href } from '../../lib/href'
+import { release } from '../../lib/release'
+import Accuracy from '../../lanes/c/Accuracy.astro'
+import Changelog from '../../lanes/c/Changelog.astro'
+import { ATTRIBUTION, datasetJsonLd, licenceUrl, num, releaseCounts, releaseFiles, withheldReasons } from '../../lanes/c/facts'
+import '../../styles/c.css'
+
+export function getStaticPaths() {
+  return [{ params: { version: release().manifest.version } }]
+}
+
+const r = release()
+const m = r.manifest
+if (Astro.params.version !== m.version) throw new Error(`no release ${Astro.params.version}`)
+const c = releaseCounts()
+const files = releaseFiles()
+const gradeA = c.byPublishedGrade.A ?? 0
+---
+<Layout
+  title={`Release ${m.version}: open-zoning-rules`}
+  description={`Release ${m.version} of open-zoning-rules, published ${m.published}: ${num(c.published)} published answers across ${c.jurisdictions} jurisdictions, with file hashes, downloads and accuracy figures.`}
+  breadcrumbs={[{ name: 'Releases', href: href.releases() }, { name: `Release ${m.version}`, href: href.release(m.version) }]}
+  jsonLd={datasetJsonLd()}
+>
+  <div class="c-page">
+    <header class="c-head">
+      <p class="ra-kicker">Release · published {m.published}</p>
+      <h1 class="c-h1">Release {m.version}</h1>
+      <p class="c-lede">
+        The pinned release every page on this site is built from. Each file below is checked against its
+        sha256 in the manifest before the site builds, and the build stops on any mismatch.
+      </p>
+    </header>
+    <div class="c-rely"><Reliance compact /></div>
+
+    <section class="c-sec" aria-labelledby="facts-h">
+      <h2 id="facts-h" class="c-h2">Manifest</h2>
+      <dl class="ra-facts">
+        <div><dt>Version</dt><dd data-verbatim>{m.version}</dd></div>
+        <div><dt>Published</dt><dd data-verbatim>{m.published}</dd></div>
+        <div><dt>Format</dt><dd data-verbatim>{m.schema}</dd></div>
+        <div><dt>Licence</dt><dd><a href={licenceUrl()} data-verbatim>{m.licence}</a></dd></div>
+        <div><dt>Attribution</dt><dd>{ATTRIBUTION}</dd></div>
+        <div><dt>Stale after</dt><dd>{m.stale_after_months} months without a re-check, when an answer drops one grade</dd></div>
+      </dl>
+    </section>
+
+    <section class="c-sec" aria-labelledby="contents-h">
+      <h2 id="contents-h" class="c-h2">What is in it</h2>
+      <dl class="ra-facts">
+        <div><dt>Published answers</dt><dd class="c-num">{num(c.published)}</dd></div>
+        <div><dt>Not published</dt><dd class="c-num">{num(c.withheld)}: {withheldReasons().map((w) => `${num(w.n)} ${w.gate === 'superseded' ? 'superseded by an amendment' : `held back at ${w.gate}`}`).join(', ')}. <a href={`${href.method()}#withheld`}>What this means</a></dd></div>
+        <div><dt>Jurisdictions</dt><dd class="c-num">{c.jurisdictions}, of which {c.jurisdictionsWithCells} have published answers</dd></div>
+        <div><dt>Zoning districts</dt><dd class="c-num">{num(c.districts)}</dd></div>
+        <div><dt>Use classes</dt><dd class="c-num">{c.useClasses}</dd></div>
+        <div><dt>State rules</dt><dd class="c-num">{c.stateRules}</dd></div>
+        <div><dt>Sources</dt><dd class="c-num">{c.sources}</dd></div>
+        <div><dt>Amendments</dt><dd class="c-num">{c.amendments}</dd></div>
+        <div><dt>Grades today</dt><dd class="c-num">{(['A', 'B', 'C'] as const).map((g) => `${num(c.byGrade[g] ?? 0)} ${g}`).join(', ')}</dd></div>
+      </dl>
+      {gradeA === 0 && <p class="c-p c-note">No answer in this release is grade A: none has been checked against its source by a person.</p>}
+    </section>
+
+    <section class="c-sec" id="files" aria-labelledby="files-h">
+      <h2 id="files-h" class="c-h2">Files and hashes</h2>
+      <p class="c-p">Check a download with <code class="c-mono">sha256sum</code> against the value here, or against <code class="c-mono">manifest.json</code>, which lists every other file.</p>
+      <ul class="c-files">
+        {files.map((f) => (
+          <li>
+            <a class="c-files__name" href={f.href}><span data-verbatim>{f.path}</span></a>
+            <span class="c-files__fmt">{f.format}</span>
+            {f.sha256 ? <code class="c-files__hash" data-verbatim>{f.sha256}</code> : <span class="c-files__hash">lists the hashes of every file below it</span>}
+          </li>
+        ))}
+      </ul>
+    </section>
+
+    <div class="c-sec"><Accuracy /></div>
+    <p class="c-p c-more">How each gate is computed, and what the figures do not cover: <a href={`${href.method()}#accuracy`}>Method</a>.</p>
+
+    <div class="c-sec"><Changelog /></div>
+  </div>
+</Layout>

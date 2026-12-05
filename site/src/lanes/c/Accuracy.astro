@@ -1,0 +1,51 @@
+---
+// accuracy.json's measure, caveat and gates (PRD section 4). The measure and the caveat are quoted
+// verbatim; the gate results are the release's own words ("pass", "insufficient data").
+import { accuracy, GATE_NAME, gateName, num, pct } from './facts'
+interface Props { id?: string; headingLevel?: 2 | 3; full?: boolean }
+const { id = 'accuracy', headingLevel = 2, full = false } = Astro.props
+const a = accuracy()
+const H = `h${headingLevel}` as 'h2' | 'h3'
+const atMost = (g: string) => g === 'disputed_share'
+const thr = a.gates.disputed_share?.threshold
+const alt = [a.disputed_share_counting_rejected, a.disputed_share_counting_rejected_differing]
+const altAbove = thr !== undefined && alt.every((v) => v !== null && v > thr)
+---
+<section class="c-acc" id={id} aria-labelledby={`${id}-h`}>
+  <H id={`${id}-h`} class="c-h2">How accurate the answers are</H>
+  <dl class="ra-facts c-acc__facts">
+    <div><dt>What is measured</dt><dd data-verbatim>{a.measure}</dd></div>
+    <div><dt>Keys measured</dt><dd>{num(a.counts.universe)} district and use combinations, {num(a.counts.gold)} with a reference answer</dd></div>
+  </dl>
+  <figure class="c-caveat">
+    <figcaption class="ra-kicker">The release's caveat, verbatim</figcaption>
+    <blockquote><p data-verbatim>{a.caveat}</p></blockquote>
+  </figure>
+  <div class="c-scroll" role="region" aria-label="Accuracy gates" tabindex="0">
+    <table class="c-table">
+      <thead><tr><th scope="col">Gate</th><th scope="col">Value</th><th scope="col">Threshold</th><th scope="col">Result</th></tr></thead>
+      <tbody>
+        {Object.entries(a.gates).map(([g, x]) => (
+          <tr data-gate={g}>
+            <th scope="row">{gateName(g)}{full && GATE_NAME[g] && <span class="c-table__what">{GATE_NAME[g].what}</span>}</th>
+            <td class="c-num">{pct(x.value)}</td>
+            <td class="c-num">{atMost(g) ? 'at most' : 'at least'} {pct(x.threshold)}</td>
+            <td><span class:list={['c-result', `c-result--${x.result.replace(/\s+/g, '-')}`]}>{x.result}</span></td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  </div>
+  {full && (
+    <>
+      <p class="c-p">
+        The reference set holds {Object.entries(a.gold_counts).map(([s, n]) => `${num(n)} ${s}`).join(', ')}.
+        A gate with too few reference answers reports "insufficient data" rather than a pass.
+      </p>
+      <p class="c-p">
+        Counting the answers a reviewer gave that the checks then rejected as dissent too, the disputed share would be {pct(a.disputed_share_counting_rejected)},
+        or {pct(a.disputed_share_counting_rejected_differing)} counting only rejected answers that differ from the extractor's.{altAbove && ` Both are above the ${pct(thr)} threshold.`}
+      </p>
+    </>
+  )}
+</section>
