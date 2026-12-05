@@ -27,3 +27,32 @@ Command (from `site/`, under Node 22): `pnpm vitest run tests/lane-d.test.ts`
 ```
 
 Sample failures: the place-name check received `[]` against 10 `/j/<jid>` links; the count check received `[ '/directions/a/landing' ]` against 45 `/j/<jid>/<use>` links; the foot line still contained "get theirs in the build".
+
+## 2. Passing, on the finished lane
+
+Same command, after the index links and "How to read an answer":
+
+```text
+ ✓ tests/lane-d.test.ts (13 tests)
+      Tests  13 passed (13)
+```
+
+Full gate (`pnpm install --frozen-lockfile && pnpm build && pnpm test && pnpm check`, then `uv run pytest -q`): 6 test files and 76 tests pass, `astro check` reports 0 errors, and pytest reports 289 passed and 15 skipped.
+
+## 3. Fix 1, measured in a browser
+
+Vitest cannot measure layout, so a separate Playwright probe ran against `pnpm preview` using headless Chromium. The probe is a scratch script and is not part of the repository.
+- It scrolls through the live sequence and reads `getBoundingClientRect` for each part.
+- It fails if the state sheet intersects any of these: the quote, the table, the table key, the note, a provenance row, the stamp or the grade.
+- While the sequence is live, it also fails if any part is off screen.
+- In static mode, it fails if the state rule is not above the status or if any part is hidden.
+
+| Viewport | Mode | Result |
+|---|---|---|
+| 1440x900 | live, frames I to V | no overlap; every part on screen in every frame; the state sheet fades into its own column in frame V |
+| 1280x800 | static (the fit guard: the staged sheet is taller than the screen) | no overlap; state rule first; nothing hidden |
+| 1440x900, `prefers-reduced-motion: reduce` | static | no overlap; state rule first; nothing hidden |
+| 1440x900, JavaScript off | static | no overlap; state rule first; nothing hidden |
+| 390x844 at 3x | static | no overlap; state rule first; nothing hidden; no horizontal scroll |
+
+Output: `fix 1: no overlap in any frame`.
