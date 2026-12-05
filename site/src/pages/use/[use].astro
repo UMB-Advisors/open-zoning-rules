@@ -104,7 +104,7 @@ const lower = u.name.toLowerCase()
                       {e.kind === 'cell'
                         ? <a href={href.cell(e.cell)} title={label}>{body}</a>
                         : e.hasPage
-                          ? <a href={href.district(row.j.jurisdiction_id, districtSlugFor(row.j.jurisdiction_id, e.district_code))} title={label}>{body}</a>
+                          ? <a href={href.cell({ jurisdiction_id: row.j.jurisdiction_id, districtSlug: districtSlugFor(row.j.jurisdiction_id, e.district_code), use_class: u.id })} title={label}>{body}</a>
                           : <span class="b-mark__plain" title={label}>{body}</span>}
                     </li>
                   )

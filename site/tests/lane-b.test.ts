@@ -67,7 +67,7 @@ describe('/use/<use>', () => {
           const m = marks.find((x) => x.getAttribute('data-entry') === e.district_code)!
           const a = m.querySelector('a')
           if (e.kind === 'cell') expect(a?.getAttribute('href')).toBe(href.cell(e.cell))
-          else if (hasDistrictPage(row.j.jurisdiction_id, e.district_code)) expect(a?.getAttribute('href')).toBe(href.district(row.j.jurisdiction_id, districtSlugFor(row.j.jurisdiction_id, e.district_code)))
+          else if (hasDistrictPage(row.j.jurisdiction_id, e.district_code)) expect(a?.getAttribute('href')).toBe(href.cell({ jurisdiction_id: row.j.jurisdiction_id, districtSlug: districtSlugFor(row.j.jurisdiction_id, e.district_code), use_class: u.id }))
           else expect(a).toBeNull()
           expect(m.querySelector(e.kind === 'cell' ? `.smark--${e.cell.status}` : '.smark--withheld')).not.toBeNull()
         }
