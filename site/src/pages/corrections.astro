@@ -1,0 +1,55 @@
+---
+// /corrections: how to report a wrong answer with evidence, and what happens to it (PRD section 3;
+// README "Contributions"). Corrections are made in the public repository, never on the site.
+import Layout from '../components/Layout.astro'
+import { href } from '../lib/href'
+import { release } from '../lib/release'
+import { REPO_URL } from '../lanes/c/facts'
+import '../styles/c.css'
+
+const m = release().manifest
+---
+<Layout
+  title="Corrections: open-zoning-rules"
+  description="How to report a wrong zoning answer, what evidence to send, and how a correction is checked and published."
+  breadcrumbs={[{ name: 'Corrections', href: href.corrections() }]}
+>
+  <div class="c-page">
+    <header class="c-head">
+      <p class="ra-kicker">Corrections</p>
+      <h1 class="c-h1">Found a wrong answer?</h1>
+      <p class="c-lede">
+        Send it with the code’s own words. A correction is treated as a claim and checked against the cited source,
+        the same way every answer is, before it is published.
+      </p>
+    </header>
+
+    <section class="c-sec" aria-labelledby="send-h">
+      <h2 id="send-h" class="c-h2">What to send</h2>
+      <ol class="c-steps c-steps--num">
+        <li><p class="c-p"><strong>The answer’s URL.</strong> Every answer has one, shown as “Cite as” under it.</p></li>
+        <li><p class="c-p"><strong>The passage that shows the right answer</strong>, copied word for word, with its section number.</p></li>
+        <li><p class="c-p"><strong>Where the passage is published</strong>: a link to the jurisdiction’s own website or GIS, and the date of that document. Third-party code hosts are not accepted (<a href={`${href.about()}#sources`}>the list</a>).</p></li>
+        <li><p class="c-p"><strong>Anything that changed the rule</strong>, such as an adopted amendment or a moratorium in force, with its own passage and date.</p></li>
+      </ol>
+    </section>
+
+    <section class="c-sec" aria-labelledby="where-h">
+      <h2 id="where-h" class="c-h2">Where to send it</h2>
+      <p class="c-p">
+        Open an issue or a pull request on the <a href={REPO_URL}>open-zoning-rules repository on GitHub</a>. The data and this
+        site both live there, so the correction, its evidence and the check stay in public. A template for correction
+        evidence is not published yet.
+      </p>
+    </section>
+
+    <section class="c-sec" aria-labelledby="then-h">
+      <h2 id="then-h" class="c-h2">What happens next</h2>
+      <ul class="c-list">
+        <li>The passage is checked against the source it cites. A correction without a primary source cannot be accepted.</li>
+        <li>An accepted correction ships in a new release. The current one is <a href={href.release(m.version)}>release {m.version}</a>.</li>
+        <li>How answers are made and graded is on the <a href={href.method()}>method page</a>.</li>
+      </ul>
+    </section>
+  </div>
+</Layout>
