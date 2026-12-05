@@ -337,3 +337,30 @@ green, `pnpm exec vitest run tests/review.test.ts -t "never a plain"`:
  Test Files  1 passed (1)
       Tests  2 passed | 18 skipped (20)
 ```
+
+## 12. Table evidence presented as the code verbatim (index.astro:64, method.astro:83)
+
+Test: `review.test.ts` "the home How to read an answer and /method describe a table row as the extractor read it". `gates.py` `_table_label_errors` checks the row label and column header against the source, not the joined row. Fix: the home step and /method say so.
+
+red, `pnpm exec vitest run tests/review.test.ts -t "describe a table row"`:
+
+```
+   ↓ an amendment without dates or section renders (schema/amendment.schema.json makes both optional) > Cell renders the amendment with no TypeError, no dangling § and no "undefined"
+   × table evidence is not presented as the code verbatim > the home "How to read an answer" and /method describe a table row as the extractor read it 17ms
+     → expected ' open-zoning-rules: what local zoning…' not to contain 'exactly as it reads in the code'
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+ FAIL  tests/review.test.ts > table evidence is not presented as the code verbatim > the home "How to read an answer" and /method describe a table row as the extractor read it
+AssertionError: expected ' open-zoning-rules: what local zoning…' not to contain 'exactly as it reads in the code'
+Expected: "exactly as it reads in the code"
+Received: " open-zoning-rules: what local zoning says about industrial uses{"@context":"https://schema.org","@type":"Organization","name":"UMB Advisors","url":"https://umbadvisors.com"} Skip to content open-zoning-rules Open zoning data Places and uses Release 0.1.0 About Method Free, open data · re
+ Test Files  1 failed (1)
+      Tests  1 failed | 20 skipped (21)
+```
+
+green, `pnpm exec vitest run tests/review.test.ts -t "describe a table row"`:
+
+```
+ ✓ tests/review.test.ts (21 tests | 20 skipped) 24ms
+ Test Files  1 passed (1)
+      Tests  1 passed | 20 skipped (21)
+```

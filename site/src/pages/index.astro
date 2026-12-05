@@ -61,7 +61,9 @@ const rFlags = [
   rc.code_status === 'unadopted_draft' && 'Unadopted draft code',
 ].filter((x): x is string => Boolean(x))
 const READ_STEPS = [
-  { t: 'The quote, verbatim', d: `The entry in ${rc.evidence.section}, exactly as it reads in the code.` },
+  rc.evidence.kind === 'table'
+    ? { t: 'The table row', d: `The row in ${rc.evidence.section} as the extractor read it, its cells separated by |. The row label and the column header each appear in the code as written.` }
+    : { t: 'The quote, verbatim', d: `The entry in ${rc.evidence.section}, exactly as it reads in the code.` },
   { t: 'Its table and key', d: `Row, column and symbol${rc.evidence.symbol ? '' : ' (here the cell is blank)'}, with the table key quoted for what that symbol means.` },
   { t: 'Where it comes from', d: 'Section, source document, the source date and when it was last checked.' },
   { t: 'Local status and grade', d: `${STATUS_WORD[rc.status]}, as the local code is written, with grade ${rg.grade} and what ${rg.grade} means.` },

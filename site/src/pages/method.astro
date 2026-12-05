@@ -80,7 +80,8 @@ const states = [...new Set(r.stateRules.map((s) => s.state))].sort()
         <li>
           <h3 class="c-h3">Quote checks</h3>
           <p class="c-p">
-            Every quote must appear in the source text as written. For an unlisted answer, every place the code mentions a term for the use
+            A quote from running text must appear in the source text as written. For a use table, the row label and the column header must
+            each appear in the source; the evidence records the table row as the extractor read it, its cells separated by |. For an unlisted answer, every place the code mentions a term for the use
             must be cited with the reason it does not match, or the answer is not published as unlisted. A substring check cannot prove the
             symbol where a table row and column meet, so the reviewers check that.
           </p>

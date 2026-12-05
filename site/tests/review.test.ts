@@ -11,6 +11,7 @@ import { beforeAll, describe, expect, it } from 'vitest'
 import Cell from '../src/components/Cell.astro'
 import StateLayer from '../src/components/StateLayer.astro'
 import Method from '../src/pages/method.astro'
+import Home from '../src/pages/index.astro'
 import PairPage from '../src/pages/j/[jid]/[use].astro'
 import JPage from '../src/pages/j/[jid]/index.astro'
 import UsePage from '../src/pages/use/[use].astro'
@@ -236,5 +237,16 @@ describe('a count of preempted local bans is never a plain "prohibited"', () => 
     const tally = html.querySelector('.ra-lhead__tally')!.text.replace(/\s+/g, ' ')
     expect(tally).toMatch(/under a state rule/)
     expect(tally.indexOf('under a state rule')).toBeLessThan(tally.indexOf('Prohibited'))
+  })
+})
+
+describe('table evidence is not presented as the code verbatim', () => {
+  it('the home "How to read an answer" and /method describe a table row as the extractor read it', async () => {
+    const home = (await render(Home)).text.replace(/\s+/g, ' ')
+    expect(home).not.toContain('exactly as it reads in the code')
+    expect(home).toContain('as the extractor read it')
+    const method = (await render(Method)).text.replace(/\s+/g, ' ')
+    expect(method).not.toContain('Every quote must appear in the source text as written')
+    expect(method).toContain('the row label and the column header must each appear in the source')
   })
 })
