@@ -11,13 +11,15 @@ import { beforeAll, describe, expect, it } from 'vitest'
 import Cell from '../src/components/Cell.astro'
 import StateLayer from '../src/components/StateLayer.astro'
 import Method from '../src/pages/method.astro'
+import PairPage from '../src/pages/j/[jid]/[use].astro'
+import JPage from '../src/pages/j/[jid]/index.astro'
 import { RELEASE_DIR, addMonths, amendmentTouches, gradeView, isPendingAmendment, loadRelease, release, type Amendment } from '../src/lib/release'
 
 const r = release()
 let container: AstroContainer
 beforeAll(async () => { container = await AstroContainer.create() })
-const render = async (C: Parameters<AstroContainer['renderToString']>[0], props: Record<string, unknown> = {}) =>
-  parse(await container.renderToString(C, { props }))
+const render = async (C: Parameters<AstroContainer['renderToString']>[0], props: Record<string, unknown> = {}, params: Record<string, string> = {}) =>
+  parse(await container.renderToString(C, { props, params, request: new Request('https://zoning.umbadvisors.com/') }))
 
 describe('addMonths clamps to month end, as pipeline/ozr/gates.py add_months does', () => {
   it('2024-02-29 plus 12 months is 2025-02-28, and 2024-01-31 plus 1 month is 2024-02-29', () => {
@@ -158,5 +160,25 @@ describe('StateLayer full mode shows the rule setbacks', () => {
     const text = html.text.replace(/\s+/g, ' ')
     expect(text).toContain(`${s.value.toLocaleString('en-US')} ${s.unit} from ${s.from}`)
     expect(html.querySelectorAll('[data-verbatim]').some((e) => e.text === s.from)).toBe(true)
+  })
+})
+
+describe('a none_found state rule is shown with its conditions, never as a settled negative', () => {
+  const verbatim = (html: ReturnType<typeof parse>) => html.querySelectorAll('[data-verbatim]').map((e) => e.text.replace(/\s+/g, ' ').trim())
+  for (const [jid, use, id] of [['us-12069', 'datacenter', 'fl-datacenter'], ['us-51107', 'datacenter', 'va-datacenter']]) {
+    it(`/j/${jid}/${use} shows every condition of ${id}`, async () => {
+      const rule = r.stateRules.find((s) => s.id === id)!
+      expect(rule.effect).toBe('none_found')
+      const html = await render(PairPage, {}, { jid, use })
+      expect(html.text).not.toContain('read as written')
+      const v = verbatim(html)
+      for (const c of rule.conditions!) expect(v).toContain(c.replace(/\s+/g, ' ').trim())
+    })
+  }
+  it('/j/us-12069 shows every none_found rule with its conditions', async () => {
+    const none = r.stateRules.filter((s) => s.state === 'FL' && s.effect === 'none_found')
+    const html = await render(JPage, { j: r.jurisdictions.find((j) => j.jurisdiction_id === 'us-12069') }, { jid: 'us-12069' })
+    const v = verbatim(html)
+    for (const rule of none) for (const c of rule.conditions ?? []) expect(v).toContain(c.replace(/\s+/g, ' ').trim())
   })
 })

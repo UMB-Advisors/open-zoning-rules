@@ -228,3 +228,37 @@ green, `pnpm exec vitest run tests/review.test.ts -t "500 ft school setback"`:
  Test Files  1 passed (1)
       Tests  1 passed | 10 skipped (11)
 ```
+
+## 9. A none_found state rule is shown as a settled negative without its conditions (j/[jid]/[use].astro:71, j/[jid]/index.astro:146)
+
+Two findings merged (Claude on the Lake County pages, Codex on the Loudoun datacenter page). Tests: `review.test.ts` describe "a none_found state rule is shown with its conditions". Fix: the pair page shows the rule citation, quote, every condition and setback verbatim, and no longer says the local statuses are read as written; /j/<jid> lists each none_found rule with its conditions and a link to the full search on /state.
+
+red, `pnpm exec vitest run tests/review.test.ts -t "none_found state rule"`:
+
+```
+   ↓ an amendment without dates or section renders (schema/amendment.schema.json makes both optional) > Cell renders the amendment with no TypeError, no dangling § and no "undefined"
+   × a none_found state rule is shown with its conditions, never as a settled negative > /j/us-12069/datacenter shows every condition of fl-datacenter 16ms
+     → expected ' Datacenter / data processing zoning …' not to contain 'read as written'
+   × a none_found state rule is shown with its conditions, never as a settled negative > /j/us-51107/datacenter shows every condition of va-datacenter 27ms
+     → expected ' Datacenter / data processing zoning …' not to contain 'read as written'
+   × a none_found state rule is shown with its conditions, never as a settled negative > /j/us-12069 shows every none_found rule with its conditions 10ms
+     → expected [ …(3) ] to include 'The 2026 law expressly preserves loca…'
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 3 ⎯⎯⎯⎯⎯⎯⎯
+ FAIL  tests/review.test.ts > a none_found state rule is shown with its conditions, never as a settled negative > /j/us-12069/datacenter shows every condition of fl-datacenter
+ FAIL  tests/review.test.ts > a none_found state rule is shown with its conditions, never as a settled negative > /j/us-51107/datacenter shows every condition of va-datacenter
+AssertionError: expected ' Datacenter / data processing zoning …' not to contain 'read as written'
+Expected: "read as written"
+Received: " Datacenter / data processing zoning in Lake County (unincorporated), FL{"@context":"https://schema.org","@type":"Organization","name":"UMB Advisors","url":"https://umbadvisors.com"}{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position"
+ FAIL  tests/review.test.ts > a none_found state rule is shown with its conditions, never as a settled negative > /j/us-12069 shows every none_found rule with its conditions
+AssertionError: expected [ …(3) ] to include 'The 2026 law expressly preserves loca…'
+ Test Files  1 failed (1)
+      Tests  3 failed | 11 skipped (14)
+```
+
+green, `pnpm exec vitest run tests/review.test.ts -t "none_found state rule"`:
+
+```
+ ✓ tests/review.test.ts (14 tests | 11 skipped) 55ms
+ Test Files  1 passed (1)
+      Tests  3 passed | 11 skipped (14)
+```

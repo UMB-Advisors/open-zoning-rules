@@ -143,7 +143,17 @@ const sources = sourcesFor(j)
         ))}
       </ul>
     )}
-    {none.length > 0 && <p class="j-sec__note">No preemption found for: {none.map((s) => useName(s.use_class)).join('; ')}.</p>}
+    {none.length > 0 && (
+      <ul class="j-none" aria-label="Use classes with no preemption found">
+        {none.map((s) => (
+          <li>
+            <p class="j-none__h"><span class="j-rules__use">{useName(s.use_class)}</span> <span class="j-none__effect">{EFFECT_WORD[s.effect]}</span>, checked {s.checked_at}. The search notes, as released:</p>
+            {s.conditions && s.conditions.length > 0 && <ul class="j-none__conds">{s.conditions.map((c) => <li data-verbatim>{c}</li>)}</ul>}
+            <p class="j-none__more"><a href={`${href.state(j.state)}#${s.id}`}>The {stateName(j.state)} search in full</a></p>
+          </li>
+        ))}
+      </ul>
+    )}
   </section>
 
   <section class="j-sec" aria-labelledby="src-h">

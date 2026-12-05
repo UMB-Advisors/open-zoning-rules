@@ -10,7 +10,7 @@ import StateLayer from '../../../components/StateLayer.astro'
 import StatusMark from '../../../components/StatusMark.astro'
 import { href } from '../../../lib/href'
 import { release } from '../../../lib/release'
-import { EFFECT_WORD, cellsFor, districtName, jurisdiction, placeName, stateName, useClassName, withheldFor } from '../../../lib/view'
+import { EFFECT_WORD, cellsFor, districtName, jurisdiction, placeName, roman, stateName, useClassName, withheldFor } from '../../../lib/view'
 import { activeEffect, byCode, groupByStatus, pairs, stateTally } from '../../../lanes/a/view'
 import '../../../styles/j.css'
 
@@ -68,7 +68,18 @@ const rowId = (slug: string) => `d-${slug}`
   {plain && (
     <section class="j-plain" aria-label="State law">
       <p class="ra-label">State law</p>
-      <p class="j-plain__text">{EFFECT_WORD[plain.effect]} for {useName.toLowerCase()} in {stateName(plain.state)}, checked {plain.checked_at}. The local statuses below are read as written. <a href={href.state(plain.state)}>Every {stateName(plain.state)} state rule</a></p>
+      <p class="j-plain__text">{EFFECT_WORD[plain.effect]} for {useName.toLowerCase()} in {stateName(plain.state)}, checked {plain.checked_at}. Read the local statuses below with the search notes that follow, which say how far the search went and what state law still touches this use.</p>
+      {plain.citation && <p class="j-plain__cite">{plain.url ? <a href={plain.url} data-verbatim>{plain.citation}</a> : <span data-verbatim>{plain.citation}</span>}</p>}
+      {plain.quote && <blockquote class="ra-quote ra-quote--small"><p data-verbatim>{plain.quote}</p></blockquote>}
+      {plain.conditions && plain.conditions.length > 0 && (
+        <ol class="j-plain__conds" aria-label="Search notes for the state rule">
+          {plain.conditions.map((c, i) => <li><span class="ra-num">{roman(i)}</span><span data-verbatim>{c}</span></li>)}
+        </ol>
+      )}
+      {plain.setbacks && plain.setbacks.length > 0 && (
+        <p class="j-plain__text"><span class="ra-label">Setbacks</span> {plain.setbacks.map((s, i) => <>{i > 0 && '; '}{`${s.value.toLocaleString('en-US')} ${s.unit} from `}<span data-verbatim>{s.from}</span></>)}</p>
+      )}
+      <p class="j-plain__text"><a href={href.state(plain.state)}>Every {stateName(plain.state)} state rule</a></p>
     </section>
   )}
 

@@ -12,6 +12,13 @@
 .j-plain { padding: 28px var(--gut); border-bottom: 1px solid var(--ink); display: grid; gap: 8px; }
 .j-plain__text { font-size: 17px; color: var(--ink-2); max-width: 72ch; }
 .j-plain__text a { color: var(--state); }
+.j-plain__cite a { color: var(--state); }
+.j-plain__conds { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; max-width: 72ch; font-size: 17px; line-height: 1.45; }
+.j-plain__conds li { display: grid; grid-template-columns: 2.2em 1fr; }
+.j-none { list-style: none; margin: 14px 0 0; padding: 0; display: grid; gap: 14px; max-width: 72ch; }
+.j-none__h { font-size: 16px; color: var(--ink-2); }
+.j-none__conds { margin: 4px 0 0; padding-left: 1.2em; font-size: 16px; line-height: 1.45; color: var(--ink-2); }
+.j-none__more a { color: var(--state); }
 .j-toc__groups { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 8px 48px; border-top: 1px solid var(--ink); margin-top: 10px; padding-top: 12px; }
 .j-toc.ra-toc ul { list-style: none; margin: 4px 0 0; padding: 0; columns: 1; border: 0; }
 .j-toc.ra-toc ul a { display: flex; align-items: baseline; gap: 8px; padding: 6px 0; min-height: 44px; box-sizing: border-box; font-size: 16px; }
