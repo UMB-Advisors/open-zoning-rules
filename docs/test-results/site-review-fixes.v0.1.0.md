@@ -262,3 +262,45 @@ green, `pnpm exec vitest run tests/review.test.ts -t "none_found state rule"`:
  Test Files  1 passed (1)
       Tests  3 passed | 11 skipped (14)
 ```
+
+## 10. llms-full.txt drops the state rule narrowing, blank table cells and absence hits (machine.ts:91, 99)
+
+Two findings merged (Claude, and Codex with Gemini). Tests: `review.test.ts` describe "llms-full.txt carries every published answer in full". Fix: each preempted entry carries `PREEMPTION_TEXT`, the rule conditions and setbacks; an entry under a none_found rule carries its search notes; a blank table cell keeps its row, column, blank symbol and key; absence entries keep their hits. Each release string stays on its own line, so check-dist still matches it verbatim.
+
+red, `pnpm exec vitest run tests/review.test.ts -t "llms-full.txt carries"`:
+
+```
+   ↓ an amendment without dates or section renders (schema/amendment.schema.json makes both optional) > Cell renders the amendment with no TypeError, no dangling § and no "undefined"
+   × llms-full.txt carries every published answer in full, with the state rule narrowing > a GA lp_gas entry carries the preemption text and every condition of ga-lp_gas 17ms
+     → expected '\n### Heavy Industrial District (HI):…' to contain 'Local ban preempted: for facilities t…'
+   × llms-full.txt carries every published answer in full, with the state rule narrowing > an entry under a none_found rule carries the rule conditions 5ms
+     → expected '\n### Agriculture (A10): Datacenter /…' to contain 'Procedural only: for a new high energ…'
+   × llms-full.txt carries every published answer in full, with the state rule narrowing > a blank table cell keeps its row, column, blank symbol and table key 3ms
+     → expected '\n### Single Family Residential-1 (R1…' to contain 'Table: row "Energy Storage, Utility S…'
+   × llms-full.txt carries every published answer in full, with the state rule narrowing > an absence entry keeps its search-term hits, explained 3ms
+     → expected '\n### Historic Commercial (HC1): Batt…' to contain 'Service Station definition: retail au…'
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 4 ⎯⎯⎯⎯⎯⎯⎯
+ FAIL  tests/review.test.ts > llms-full.txt carries every published answer in full, with the state rule narrowing > a GA lp_gas entry carries the preemption text and every condition of ga-lp_gas
+AssertionError: expected '\n### Heavy Industrial District (HI):…' to contain 'Local ban preempted: for facilities t…'
+- Expected
++ Received
+ FAIL  tests/review.test.ts > llms-full.txt carries every published answer in full, with the state rule narrowing > an entry under a none_found rule carries the rule conditions
+AssertionError: expected '\n### Agriculture (A10): Datacenter /…' to contain 'Procedural only: for a new high energ…'
+- Expected
++ Received
+ FAIL  tests/review.test.ts > llms-full.txt carries every published answer in full, with the state rule narrowing > a blank table cell keeps its row, column, blank symbol and table key
+AssertionError: expected '\n### Single Family Residential-1 (R1…' to contain 'Table: row "Energy Storage, Utility S…'
+- Expected
++ Received
+ FAIL  tests/review.test.ts > llms-full.txt carries every published answer in full, with the state rule narrowing > an absence entry keeps its search-term hits, explained
+AssertionError: expected '\n### Historic Commercial (HC1): Batt…' to contain 'Service Station definition: retail au…'
+- Expected
+```
+
+green, `pnpm exec vitest run tests/review.test.ts -t "llms-full.txt carries"`:
+
+```
+ ✓ tests/review.test.ts (18 tests | 14 skipped) 33ms
+ Test Files  1 passed (1)
+      Tests  4 passed | 14 skipped (18)
+```

@@ -182,3 +182,39 @@ describe('a none_found state rule is shown with its conditions, never as a settl
     for (const rule of none) for (const c of rule.conditions ?? []) expect(v).toContain(c.replace(/\s+/g, ' ').trim())
   })
 })
+
+describe('llms-full.txt carries every published answer in full, with the state rule narrowing', () => {
+  const blockOf = async (c: (typeof r.cells)[number]) => {
+    const { llmsFullTxt } = await import('../src/lanes/c/machine')
+    const { href } = await import('../src/lib/href')
+    const txt = llmsFullTxt()
+    const end = txt.indexOf(`Cite as: ${href.absolute(href.cell(c))}`)
+    expect(end).toBeGreaterThan(0)
+    return txt.slice(txt.lastIndexOf('\n### ', end), end)
+  }
+  it('a GA lp_gas entry carries the preemption text and every condition of ga-lp_gas', async () => {
+    const { PREEMPTION_TEXT } = await import('../src/lib/release')
+    const c = r.cells.find((x) => x.preemption?.state_rule_id === 'ga-lp_gas')!
+    const b = await blockOf(c)
+    expect(b).toContain(PREEMPTION_TEXT[c.preemption!.effect])
+    for (const x of c.stateRule!.conditions!) expect(b).toContain(x)
+  })
+  it('an entry under a none_found rule carries the rule conditions', async () => {
+    const rule = r.stateRules.find((s) => s.id === 'va-datacenter')!
+    const c = r.cells.find((x) => x.jurisdiction_id.startsWith('us-51') && x.use_class === 'datacenter')!
+    const b = await blockOf(c)
+    for (const x of rule.conditions!) expect(b).toContain(x)
+  })
+  it('a blank table cell keeps its row, column, blank symbol and table key', async () => {
+    const c = r.cells.find((x) => x.jurisdiction_id === 'us-51107' && x.district_code === 'R1' && x.use_class === 'battery_storage')!
+    const key = r.jurisdictions.find((j) => j.jurisdiction_id === 'us-51107')!.table_key!.find((k) => k.symbol === '')!
+    const b = await blockOf(c)
+    expect(b).toContain(`Table: row "${c.evidence.row_label}", column "${c.evidence.column_header}", symbol "" (blank cell).`)
+    expect(b).toContain(key.quote)
+  })
+  it('an absence entry keeps its search-term hits, explained', async () => {
+    const c = r.cells.find((x) => x.absence_hits && x.absence_hits.length > 0)!
+    const b = await blockOf(c)
+    for (const h of c.absence_hits!) { expect(b).toContain(h.reason); expect(b).toContain(h.quote) }
+  })
+})

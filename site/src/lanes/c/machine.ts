@@ -2,8 +2,8 @@
 // built from release() and href so they cannot drift from the pages. Release text is quoted exactly,
 // never rewrapped, so check-dist can match it verbatim.
 import { href } from '../../lib/href'
-import { release, unlistedRuleText, type Cell } from '../../lib/release'
-import { EFFECT_WORD, STATUS_WORD, placeName, sitemapPaths, sourceDateOf, stateName, useClassName, withheldGloss } from '../../lib/view'
+import { PREEMPTION_TEXT, release, unlistedRuleText, type Cell, type StateRule } from '../../lib/release'
+import { EFFECT_WORD, STATUS_WORD, jurisdiction, placeName, sitemapPaths, sourceDateOf, stateName, tableKey, useClassName, withheldGloss } from '../../lib/view'
 import { accuracy, ATTRIBUTION, num, releaseCounts } from './facts'
 
 const abs = href.absolute
@@ -84,11 +84,26 @@ export function llmsTxt(): string {
   return lines.join('\n')
 }
 
+/** A state rule's narrowing, as the HTML shows it: conditions and setbacks, each release string on its own line. */
+function ruleNarrowing(rule: StateRule, heading: string): string[] {
+  const out: string[] = []
+  if (rule.conditions?.length) out.push(heading, ...rule.conditions.map((x) => `- ${x}`))
+  for (const s of rule.setbacks ?? []) out.push(`Setback: ${s.value.toLocaleString('en-US')} ${s.unit} from:`, s.from)
+  return out
+}
+
 function cellText(c: Cell): string[] {
   const g = c.gradeView
+  const r = release()
   const out = [`### ${c.districtName} (${c.district_code}): ${useClassName(c.use_class)}`, '']
   if (c.stateRule && c.preemption) {
     out.push(`State rule first: ${EFFECT_WORD[c.preemption.effect]}${c.stateRule.citation ? `, ${c.stateRule.citation}` : ''}. ${abs(href.state(c.stateRule.state))}`)
+    out.push(PREEMPTION_TEXT[c.preemption.effect])
+    out.push(...ruleNarrowing(c.stateRule, 'The rule covers only this:'))
+  } else {
+    const st = r.jurisdictions.find((j) => j.jurisdiction_id === c.jurisdiction_id)?.state
+    const none = r.stateRules.find((s) => s.state === st && s.use_class === c.use_class && s.effect === 'none_found')
+    if (none) out.push(`State rule: ${EFFECT_WORD.none_found}, checked ${none.checked_at}. ${abs(href.state(none.state))}`, ...ruleNarrowing(none, 'Search notes, which say how far the search went:'))
   }
   out.push(`Local status: ${STATUS_WORD[c.status]}.`)
   out.push(`Grade ${g.grade}${g.grade === 'C' ? ', unconfirmed' : ''}${g.grade !== g.published ? ` (published as ${g.published})` : ''}. ${g.label}`)
@@ -96,7 +111,12 @@ function cellText(c: Cell): string[] {
   const flags = [c.isStale && 'stale', c.parcel_specific && 'parcel-specific', c.code_status === 'unadopted_draft' && 'unadopted draft code'].filter(Boolean)
   if (flags.length) out.push(`Labels: ${flags.join(', ')}.`)
   out.push(`Quote (${c.evidence.section}):`, c.evidence.quote)
-  if (c.evidence.kind === 'table' && c.evidence.symbol) out.push(`Table: row "${c.evidence.row_label ?? ''}", column "${c.evidence.column_header ?? ''}", symbol "${c.evidence.symbol}".`)
+  if (c.evidence.kind === 'table' && c.evidence.symbol !== undefined) {
+    out.push(`Table: row "${c.evidence.row_label ?? ''}", column "${c.evidence.column_header ?? ''}", symbol "${c.evidence.symbol}"${c.evidence.symbol === '' ? ' (blank cell)' : ''}.`)
+    const key = tableKey(jurisdiction(c.jurisdiction_id), c.evidence.symbol)
+    if (key) out.push(`Table key (${key.section}):`, key.quote)
+  }
+  for (const h of c.absence_hits ?? []) out.push(`Search-term hit "${h.term}" (${h.section}), explained:`, h.reason, h.quote)
   if (c.definition_evidence) out.push(`Definition (${c.definition_evidence.section}):`, c.definition_evidence.quote)
   if (c.notes) out.push('Note:', c.notes)
   for (const a of c.pending) out.push(`Pending (${a.kind === 'moratorium' ? 'moratorium' : 'pending text amendment'}, ${a.status}${a.section ? `, ${a.section}` : ''}), ${a.source.url}:`, a.quote)
