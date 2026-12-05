@@ -15,7 +15,7 @@ interface Props {
 const { cell: c, heading, sub, id, headingLevel = 2, stateMode = 'full', stateRefId, variant = 'full' } = Astro.props
 const H: 'h2' | 'h3' = headingLevel === 3 ? 'h3' : 'h2'
 const j = jurisdiction(c.jurisdiction_id)
-const key = c.evidence.kind === 'table' && c.evidence.symbol ? tableKey(j, c.evidence.symbol) : undefined
+const key = c.evidence.kind === 'table' && c.evidence.symbol !== undefined ? tableKey(j, c.evidence.symbol) : undefined
 const g = c.gradeView
 const preempted = !!(c.preemption && c.stateRule)
 const ev = c.evidence

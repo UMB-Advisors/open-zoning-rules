@@ -146,3 +146,30 @@ green, `pnpm exec vitest run tests/review.test.ts -t "reports the pending count"
  Test Files  1 passed (1)
       Tests  1 passed | 7 skipped (8)
 ```
+
+## 6. Cell drops the table key for a blank table cell (Cell.astro:18)
+
+Test: `review.test.ts` "quotes the key for blank on /j/us-51107/d/r1#battery_storage". 357 of 704 cells are table evidence with symbol `""`. Fix: test the symbol against `undefined`, not truthiness.
+
+red, `pnpm exec vitest run tests/review.test.ts -t "quotes the key for blank"`:
+
+```
+   ↓ an amendment without dates or section renders (schema/amendment.schema.json makes both optional) > Cell renders the amendment with no TypeError, no dangling § and no "undefined"
+   × Cell shows the table key for a blank table cell (symbol "") > quotes the key for blank on /j/us-51107/d/r1#battery_storage 18ms
+     → expected undefined to be 'A blank cell indicates that the use i…' // Object.is equality
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+ FAIL  tests/review.test.ts > Cell shows the table key for a blank table cell (symbol "") > quotes the key for blank on /j/us-51107/d/r1#battery_storage
+AssertionError: expected undefined to be 'A blank cell indicates that the use i…' // Object.is equality
+- Expected: 
++ Received: 
+ Test Files  1 failed (1)
+      Tests  1 failed | 8 skipped (9)
+```
+
+green, `pnpm exec vitest run tests/review.test.ts -t "quotes the key for blank"`:
+
+```
+ ✓ tests/review.test.ts (9 tests | 8 skipped) 13ms
+ Test Files  1 passed (1)
+      Tests  1 passed | 8 skipped (9)
+```

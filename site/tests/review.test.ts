@@ -122,3 +122,14 @@ describe('/method counts pending amendments and moratoria, not every amendment r
     expect(text).toContain(`Pending text amendments and moratoria in force do not change an answer. They are kept as separate records (${n} in this release)`)
   })
 })
+
+describe('Cell shows the table key for a blank table cell (symbol "")', () => {
+  it('quotes the key for blank on /j/us-51107/d/r1#battery_storage', async () => {
+    const c = r.cells.find((x) => x.jurisdiction_id === 'us-51107' && x.district_code === 'R1' && x.use_class === 'battery_storage')!
+    expect(c.evidence.kind).toBe('table')
+    expect(c.evidence.symbol).toBe('')
+    const key = r.jurisdictions.find((j) => j.jurisdiction_id === c.jurisdiction_id)!.table_key!.find((k) => k.symbol === '')!
+    const html = await render(Cell, { cell: c, heading: 'h' })
+    expect(html.querySelector('.ra-tkey [data-verbatim]')?.text).toBe(key.quote)
+  })
+})
