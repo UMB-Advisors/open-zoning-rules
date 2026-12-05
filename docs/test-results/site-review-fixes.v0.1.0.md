@@ -3,7 +3,8 @@
 **TL;DR**
 - The review step of build plan v0.4.1 (section 4) confirmed findings from Claude, Codex and Gemini on the integrated `feat/zoning-site` head `186d686`. Duplicates were merged, one fix each.
 - Every fix has a test that was run against the unfixed code and failed (red), then passed after the fix (green). The output below is the vitest output, trimmed to the result lines.
-- Commands run from `site/` with pnpm 9 and Node from mise. Tests: `tests/review.test.ts` (loader, components, pages, endpoints) and `tests/check-dist.test.ts` (whole-site check fixtures).
+- Red and green runs used pnpm 9.15.9 on Node 26.8.2, the shell default. The final gate ran on Node 22 through `mise exec node@22` (section "Final gate").
+- Tests: `tests/review.test.ts` (loader, components, pages, endpoints), `tests/check-dist.test.ts` (whole-site check fixtures), `tests/release-version.test.ts` (one release version) and `tests/gen-slugs.test.ts` (district redirects).
 
 
 ## 1. addMonths overflows instead of clamping (release.ts:178)
@@ -394,7 +395,7 @@ green, `pnpm exec vitest run tests/review.test.ts -t "raw withheld gate"`:
 
 ## 14. Release version read three ways; script path left URL-encoded (release-dir.mjs:14, release.ts:85, facts.ts, ai.astro, 404.astro)
 
-Tests: `release-version.test.ts` (config mocked to version 9.9.9, release from `OZR_RELEASE_DIR`). Fix: `releaseDir` reads `RELEASE_VERSION` from the environment as the scripts do; every download and release link takes the loaded manifest version; `releaseDirFromEnv` uses `fileURLToPath`, so a path with a space resolves.
+Tests: `release-version.test.ts` (config mocked to version 9.9.9, release from `OZR_RELEASE_DIR`). Fix: `releaseDir` reads `RELEASE_VERSION` from the environment as the scripts do; every download and release link takes the loaded manifest version; `releaseDirFromEnv` uses `fileURLToPath`, so a path with a space resolves. The red run stopped at the first `facts.ts` assertion, so the `/ai` and 404 assertions in the same test were only ever seen green.
 
 red, `pnpm exec vitest run tests/release-version.test.ts -t "one release version"`:
 
@@ -636,4 +637,43 @@ green, `pnpm exec vitest run tests/review.test.ts -t "says so on the cell and on
  ✓ tests/review.test.ts (23 tests | 22 skipped) 27ms
  Test Files  1 passed (1)
       Tests  1 passed | 22 skipped (23)
+```
+
+## 9a. Follow-up to fix 9: the none_found test now renders pages that are built
+
+Lake County (us-12069) has no published datacenter answer, so `/j/us-12069/datacenter` is not built. The pair-page cases now use the Santa Rosa (us-12113) datacenter and warehouse pages the finding names, plus Loudoun datacenter. Red is against the pair page as it was before fix 9 (`b1905cc^`).
+
+red, `pnpm exec vitest run tests/review.test.ts -t "none_found state rule"`:
+
+```
+   ↓ an amendment without dates or section renders (schema/amendment.schema.json makes both optional) > Cell renders the amendment with no TypeError, no dangling § and no "undefined"
+   × a none_found state rule is shown with its conditions, never as a settled negative > /j/us-12113/datacenter shows every condition of fl-datacenter 27ms
+     → expected ' Datacenter / data processing zoning …' not to contain 'read as written'
+   × a none_found state rule is shown with its conditions, never as a settled negative > /j/us-12113/warehouse_distribution shows every condition of fl-warehouse_distribution 18ms
+     → expected ' Warehouse and distribution zoning in…' not to contain 'read as written'
+   × a none_found state rule is shown with its conditions, never as a settled negative > /j/us-51107/datacenter shows every condition of va-datacenter 13ms
+     → expected ' Datacenter / data processing zoning …' not to contain 'read as written'
+   ✓ a none_found state rule is shown with its conditions, never as a settled negative > /j/us-12069 shows every none_found rule with its conditions 15ms
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 3 ⎯⎯⎯⎯⎯⎯⎯
+ FAIL  tests/review.test.ts > a none_found state rule is shown with its conditions, never as a settled negative > /j/us-12113/datacenter shows every condition of fl-datacenter
+ FAIL  tests/review.test.ts > a none_found state rule is shown with its conditions, never as a settled negative > /j/us-51107/datacenter shows every condition of va-datacenter
+AssertionError: expected ' Datacenter / data processing zoning …' not to contain 'read as written'
+- Expected
++ Received
++  Datacenter / data processing zoning in Santa Rosa County (unincorporated), FL{"@context":"https://schema.org","@type":"Organization","name":"UMB Advisors","url":"https://umbadvisors.com"}{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,
+ FAIL  tests/review.test.ts > a none_found state rule is shown with its conditions, never as a settled negative > /j/us-12113/warehouse_distribution shows every condition of fl-warehouse_distribution
+AssertionError: expected ' Warehouse and distribution zoning in…' not to contain 'read as written'
+- Expected
++ Received
++  Warehouse and distribution zoning in Santa Rosa County (unincorporated), FL{"@context":"https://schema.org","@type":"Organization","name":"UMB Advisors","url":"https://umbadvisors.com"}{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"n
+ Test Files  1 failed (1)
+      Tests  3 failed | 1 passed | 19 skipped (23)
+```
+
+green, `pnpm exec vitest run tests/review.test.ts -t "none_found state rule"`:
+
+```
+ ✓ tests/review.test.ts (23 tests | 19 skipped) 88ms
+ Test Files  1 passed (1)
+      Tests  4 passed | 19 skipped (23)
 ```

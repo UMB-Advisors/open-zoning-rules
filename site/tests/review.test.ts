@@ -171,7 +171,8 @@ describe('StateLayer full mode shows the rule setbacks', () => {
 
 describe('a none_found state rule is shown with its conditions, never as a settled negative', () => {
   const verbatim = (html: ReturnType<typeof parse>) => html.querySelectorAll('[data-verbatim]').map((e) => e.text.replace(/\s+/g, ' ').trim())
-  for (const [jid, use, id] of [['us-12069', 'datacenter', 'fl-datacenter'], ['us-51107', 'datacenter', 'va-datacenter']]) {
+  // Lake County (us-12069) has no published datacenter answer, so it has no pair page; Santa Rosa does.
+  for (const [jid, use, id] of [['us-12113', 'datacenter', 'fl-datacenter'], ['us-12113', 'warehouse_distribution', 'fl-warehouse_distribution'], ['us-51107', 'datacenter', 'va-datacenter']]) {
     it(`/j/${jid}/${use} shows every condition of ${id}`, async () => {
       const rule = r.stateRules.find((s) => s.id === id)!
       expect(rule.effect).toBe('none_found')
