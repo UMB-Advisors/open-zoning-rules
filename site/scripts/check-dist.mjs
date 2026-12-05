@@ -80,7 +80,11 @@ export function checkDist({ distDir, releaseDir, slugsPath, site }) {
     return [p, `${p}/index.html`, `${p}.html`].find((c) => fileSet.has(c))
   }
   const noindex = (root) => root.querySelectorAll('meta[name="robots"]').some((m) => /noindex/i.test(m.getAttribute('content') ?? ''))
-  const denied = (host) => denylist.find((d) => host === d || host.endsWith(`.${d}`))
+  // Hosts are normalised as pipeline/ozr/contamination.py does: lowercase, trailing FQDN dots stripped.
+  const denied = (rawHost) => {
+    const host = rawHost.toLowerCase().replace(/\.+$/, '')
+    return denylist.find((d) => host === d || host.endsWith(`.${d}`))
+  }
 
   // ---------- coverage ----------
   const expected = new Map()
@@ -191,7 +195,8 @@ export function checkDist({ distDir, releaseDir, slugsPath, site }) {
     const siteText = stripVerbatim(raw, verbatimLongestFirst)
     const m = siteText.match(BANNED_SITE)
     if (m) fail('banned-words', f, `"${m[0]}" in site-written text: ${context(siteText, m.index)}`)
-    for (const u of raw.match(/https?:\/\/[^\s)<>"'\]]+/g) ?? []) {
+    // trailing punctuation is not part of a URL in running text (contamination.py strips the same set)
+    for (const u of (raw.match(/https?:\/\/[^\s)<>"'\]]+/g) ?? []).map((x) => x.replace(/[.,;:!?)\]}]+$/, ''))) {
       let host
       try { host = new URL(u).hostname.toLowerCase() } catch { continue }
       const bad = denied(host)

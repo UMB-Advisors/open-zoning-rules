@@ -275,3 +275,15 @@ describe('review: the reliance notice must be visible text', () => {
   })
 })
 
+describe('review: denylist normalises hosts as contamination.py does', () => {
+  it('fails on a trailing FQDN dot in an href', () => {
+    const f = fixture()
+    f.edit('ai/index.html', (s) => s.replace('</main>', '<a href="https://municode.com./va">code</a></main>'))
+    expect(f.checks()).toEqual(['denylist'])
+  })
+  it('fails on a URL followed by punctuation in a text file', () => {
+    const f = fixture()
+    f.write('llms.txt', '# open-zoning-rules\n\nSee https://library.municode.com, or https://municode.com. for the code.\n')
+    expect(f.run().filter((x: { check: string }) => x.check === 'denylist')).toHaveLength(2)
+  })
+})

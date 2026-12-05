@@ -514,3 +514,35 @@ green, `pnpm exec vitest run tests/check-dist.test.ts -t "only copy of the notic
  Test Files  1 passed (1)
       Tests  1 passed | 26 skipped (27)
 ```
+
+## 18. Denylist misses a trailing FQDN dot and URLs followed by punctuation (check-dist.mjs:83, 181)
+
+Tests: `check-dist.test.ts` describe "review: denylist normalises hosts as contamination.py does". Fix: hosts are lowercased with trailing dots stripped, and URLs in text files drop trailing `.,;:!?)]}`, as `contamination.py` does.
+
+red, `pnpm exec vitest run tests/check-dist.test.ts -t "review: denylist"`:
+
+```
+   × review: denylist normalises hosts as contamination.py does > fails on a trailing FQDN dot in an href 11ms
+     → expected [] to deeply equal [ 'denylist' ]
+   × review: denylist normalises hosts as contamination.py does > fails on a URL followed by punctuation in a text file 4ms
+     → expected [] to have a length of 2 but got +0
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 2 ⎯⎯⎯⎯⎯⎯⎯
+ FAIL  tests/check-dist.test.ts > review: denylist normalises hosts as contamination.py does > fails on a trailing FQDN dot in an href
+AssertionError: expected [] to deeply equal [ 'denylist' ]
+- Expected
++ Received
+ FAIL  tests/check-dist.test.ts > review: denylist normalises hosts as contamination.py does > fails on a URL followed by punctuation in a text file
+AssertionError: expected [] to have a length of 2 but got +0
+- Expected
++ Received
+ Test Files  1 failed (1)
+      Tests  2 failed | 27 skipped (29)
+```
+
+green, `pnpm exec vitest run tests/check-dist.test.ts -t "review: denylist"`:
+
+```
+ ✓ tests/check-dist.test.ts (29 tests | 27 skipped) 12ms
+ Test Files  1 passed (1)
+      Tests  2 passed | 27 skipped (29)
+```
