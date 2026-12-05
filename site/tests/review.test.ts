@@ -12,6 +12,7 @@ import Cell from '../src/components/Cell.astro'
 import StateLayer from '../src/components/StateLayer.astro'
 import Method from '../src/pages/method.astro'
 import Home from '../src/pages/index.astro'
+import ReleasePage from '../src/pages/releases/[version].astro'
 import PairPage from '../src/pages/j/[jid]/[use].astro'
 import JPage from '../src/pages/j/[jid]/index.astro'
 import UsePage from '../src/pages/use/[use].astro'
@@ -248,5 +249,19 @@ describe('table evidence is not presented as the code verbatim', () => {
     const method = (await render(Method)).text.replace(/\s+/g, ' ')
     expect(method).not.toContain('Every quote must appear in the source text as written')
     expect(method).toContain('the row label and the column header must each appear in the source')
+  })
+})
+
+describe('raw withheld gate ids never reach page copy or attributes', () => {
+  it('/releases/0.1.0 and /method say why in words, with no gate id', async () => {
+    const gates = [...new Set(r.withheld.map((w) => w.gate))]
+    const rel = await render(ReleasePage, {}, { version: r.manifest.version })
+    const relText = rel.text.replace(/\s+/g, ' ')
+    for (const g of gates) expect(relText).not.toMatch(new RegExp(`held back at ${g}\\b`))
+    expect(relText).toContain('not confirmed against the source text')
+    const method = await render(Method)
+    expect(method.querySelectorAll('[data-withheld-gate]')).toHaveLength(0)
+    const attrs = method.querySelectorAll('.c-reasons *').flatMap((e) => Object.values(e.attributes))
+    for (const g of gates) expect(attrs).not.toContain(g)
   })
 })

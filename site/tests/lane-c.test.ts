@@ -169,7 +169,7 @@ describe('/method', () => {
     for (const [gate, n] of byGate) {
       const reason = r.withheld.find((w) => w.gate === gate)!.reason
       expect(root.text).toContain(reason)
-      expect(root.querySelector(`[data-withheld-gate="${gate}"]`)?.text).toContain(n.toLocaleString('en-US'))
+      expect(root.querySelectorAll('.c-reasons li').find((li) => li.text.includes(reason))?.text).toContain(n.toLocaleString('en-US'))
     }
   })
 })

@@ -137,7 +137,7 @@ const states = [...new Set(r.stateRules.map((s) => s.state))].sort()
       <p class="c-p">{withheldGloss} This release holds back {num(c.withheld)} answers and publishes {num(c.published)}.</p>
       <ul class="c-reasons">
         {withheldReasons().map((w) => (
-          <li data-withheld-gate={w.gate}><StatusMark status="withheld" word={false} /> <span class="c-count">{num(w.n)}</span> <span>{w.reason}</span></li>
+          <li><StatusMark status="withheld" word={false} /> <span class="c-count">{num(w.n)}</span> <span>{w.reason}</span></li>
         ))}
       </ul>
     </section>

@@ -4,7 +4,7 @@
 import Layout from '../../components/Layout.astro'
 import Reliance from '../../components/Reliance.astro'
 import { href } from '../../lib/href'
-import { release } from '../../lib/release'
+import { release, withheldShort } from '../../lib/release'
 import Accuracy from '../../lanes/c/Accuracy.astro'
 import Changelog from '../../lanes/c/Changelog.astro'
 import { ATTRIBUTION, datasetJsonLd, licenceUrl, num, releaseCounts, releaseFiles, withheldReasons } from '../../lanes/c/facts'
@@ -54,7 +54,7 @@ const gradeA = c.byPublishedGrade.A ?? 0
       <h2 id="contents-h" class="c-h2">What is in it</h2>
       <dl class="ra-facts">
         <div><dt>Published answers</dt><dd class="c-num">{num(c.published)}</dd></div>
-        <div><dt>Not published</dt><dd class="c-num">{num(c.withheld)}: {withheldReasons().map((w) => `${num(w.n)} ${w.gate === 'superseded' ? 'superseded by an amendment' : `held back at ${w.gate}`}`).join(', ')}. <a href={`${href.method()}#withheld`}>What this means</a></dd></div>
+        <div><dt>Not published</dt><dd class="c-num">{num(c.withheld)}: {withheldReasons().map((w) => `${num(w.n)} ${withheldShort(w.gate)}`).join(', ')}. <a href={`${href.method()}#withheld`}>What this means</a></dd></div>
         <div><dt>Jurisdictions</dt><dd class="c-num">{c.jurisdictions}, of which {c.jurisdictionsWithCells} have published answers</dd></div>
         <div><dt>Zoning districts</dt><dd class="c-num">{num(c.districts)}</dd></div>
         <div><dt>Use classes</dt><dd class="c-num">{c.useClasses}</dd></div>

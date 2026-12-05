@@ -179,6 +179,14 @@ export const WITHHELD_REASON: Record<string, string> = {
   superseded: 'Not published: a later adopted amendment changes this answer and the evidence does not reflect it yet.',
 }
 
+/** The same reasons, short enough to run in a list of counts. Never the raw gate id. */
+export const WITHHELD_SHORT: Record<string, string> = {
+  extraction: 'not confirmed against the source text',
+  review: 'with no reviewer answer that passed the checks',
+  superseded: 'superseded by an adopted amendment',
+}
+export const withheldShort = (gate: string) => WITHHELD_SHORT[gate] ?? 'held back by the publication checks'
+
 /** `months` calendar months after `iso`, the day clamped to the month's end (pipeline/ozr/gates.py add_months). */
 export function addMonths(iso: string, months: number): string {
   const [y, m, d] = iso.split('-').map(Number)

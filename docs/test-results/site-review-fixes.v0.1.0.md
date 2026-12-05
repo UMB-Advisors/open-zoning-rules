@@ -364,3 +364,30 @@ green, `pnpm exec vitest run tests/review.test.ts -t "describe a table row"`:
  Test Files  1 passed (1)
       Tests  1 passed | 20 skipped (21)
 ```
+
+## 13. Raw withheld gate ids in page copy and attributes (releases/[version].astro:57, method.astro:139)
+
+Test: `review.test.ts` "/releases/0.1.0 and /method say why in words, with no gate id". Fix: `withheldShort(gate)` gives each reason in words for the counts list; /method drops `data-withheld-gate`, and the lane C test now finds each reason by its text.
+
+red, `pnpm exec vitest run tests/review.test.ts -t "raw withheld gate"`:
+
+```
+   ↓ an amendment without dates or section renders (schema/amendment.schema.json makes both optional) > Cell renders the amendment with no TypeError, no dangling § and no "undefined"
+   × raw withheld gate ids never reach page copy or attributes > /releases/0.1.0 and /method say why in words, with no gate id 16ms
+     → expected ' Release 0.1.0: open-zoning-rules{"@c…' not to match /held back at extraction\b/
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+ FAIL  tests/review.test.ts > raw withheld gate ids never reach page copy or attributes > /releases/0.1.0 and /method say why in words, with no gate id
+AssertionError: expected ' Release 0.1.0: open-zoning-rules{"@c…' not to match /held back at extraction\b/
+- Expected: 
++ Received: 
+ Test Files  1 failed (1)
+      Tests  1 failed | 21 skipped (22)
+```
+
+green, `pnpm exec vitest run tests/review.test.ts -t "raw withheld gate"`:
+
+```
+ ✓ tests/review.test.ts (22 tests | 21 skipped) 23ms
+ Test Files  1 passed (1)
+      Tests  1 passed | 21 skipped (22)
+```
