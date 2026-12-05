@@ -55,7 +55,8 @@ All of it is links to routes lanes B, C and D build, plus the missing `sitemap.x
 |---|---|---|
 | `/j/**` | `/method` | 2052 |
 | `/j/**` | `/source/<id>` | 1420 |
-| `/j/**` | `/releases/0.1.0`, `/about` | 550 each |
+| `/j/**` | `/releases` (footer) and `/releases/0.1.0` (nav) | 550 |
+| `/j/**` | `/about` | 550 |
 | `/j/**` | `/corrections`, `/ai` | 275 each |
 | `/j/**` | `/state/<st>` | 55 |
 | `/j/**` | `/use/<use>` | 45 |
