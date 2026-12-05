@@ -61,3 +61,4 @@
   .j-rules li, .j-src li { grid-template-columns: 1fr; padding: 10px 0; }
   .j-grid tbody th { min-width: 11em; }
 }
+.j-grid__u { white-space: nowrap; }

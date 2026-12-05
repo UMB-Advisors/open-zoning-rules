@@ -94,9 +94,9 @@ const sources = sourcesFor(j)
                     : <><span class="j-code">{d.district_code}</span> {d.district_name}</>}
                 </th>
                 {marks.map(({ u, cell, w }) => {
-                  const label = `${u.name}: ${cell ? `${cell.preemption ? `${EFFECT_WORD[cell.preemption.effect]}, then ` : ''}${STATUS_WORD[cell.status]}, grade ${cell.gradeView.grade}` : w ? 'Not published' : 'No entry'}`
+                  const label = `${u.name}: ${cell ? `${cell.preemption ? `${EFFECT_WORD[cell.preemption.effect]}, then ` : ''}${STATUS_WORD[cell.status]}, grade ${cell.gradeView.grade}${cell.gradeView.grade === 'C' ? ', unconfirmed' : ''}` : w ? 'Not published' : 'No entry'}`
                   const mark = cell
-                    ? <>{cell.preemption && <span class="j-grid__sec" aria-hidden="true">§</span>}<StatusMark status={cell.status} word={false} /><span class="j-grid__g" aria-hidden="true">{cell.gradeView.grade}</span></>
+                    ? <>{cell.preemption && <span class="j-grid__sec" aria-hidden="true">§</span>}<StatusMark status={cell.status} word={false} /><span class="j-grid__g" aria-hidden="true">{cell.gradeView.grade}{cell.gradeView.grade === 'C' && <span class="j-grid__u">, unconfirmed</span>}</span></>
                     : w ? <StatusMark status="withheld" word={false} /> : <span class="j-grid__none" aria-hidden="true">·</span>
                   return (
                     <td>
@@ -111,7 +111,7 @@ const sources = sourcesFor(j)
           </tbody>
         </table>
       </div>
-      <p class="j-grid__key">Key: <StatusMark status="permitted" /> <StatusMark status="conditional" /> <StatusMark status="prohibited" /> <StatusMark status="unlisted" /> <StatusMark status="withheld" /> <span>· No entry</span> <span>Letters are grades; C is unconfirmed.</span></p>
+      <p class="j-grid__key">Key: <StatusMark status="permitted" /> <StatusMark status="conditional" /> <StatusMark status="prohibited" /> <StatusMark status="unlisted" /> <StatusMark status="withheld" /> <span>· No entry</span> <span>Letters are grades.</span></p>
     </section>
   ) : (
     <section class="j-sec" aria-labelledby="why-h">

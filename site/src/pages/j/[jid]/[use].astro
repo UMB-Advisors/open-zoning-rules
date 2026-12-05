@@ -31,8 +31,8 @@ const cited = ruleIds.map((id) => r.stateRules.find((s) => s.id === id)!)
   .flatMap((rule) => { const effect = activeEffect(rule); return effect ? [{ rule, effect, anchor: `rule-${rule.id}` }] : [] })
 const anchorFor = (ruleId: string) => cited.find((x) => x.rule.id === ruleId)?.anchor
 const preemptedCount = cells.filter((c) => c.preemption).length
-// The state's rule for this use when no cell cites one: shown plainly, never as a preemption.
-const plain = cited.length === 0 ? r.stateRules.find((s) => s.state === j.state && s.use_class === use) : undefined
+// The state's rule for this use when it is none_found: shown plainly, never as a preemption.
+const plain = cited.length === 0 ? r.stateRules.find((s) => s.state === j.state && s.use_class === use && s.effect === 'none_found') : undefined
 
 const HEADS = { permitted: 'Permitted locally', conditional: 'Conditional locally', prohibited: 'Prohibited locally', unlisted: 'Unlisted locally' } as const
 const rowId = (slug: string) => `d-${slug}`
