@@ -96,4 +96,4 @@ Cross-model review: Codex is over its usage limit until 2026-12-05 20:17 PST, so
 | 2026-11-30 | Training bots allowed; direction screenshots and directions B and C kept out of the public history; push and draft PR approved | Dustin |
 | 2026-11-30 | Public landing page: yes (`/`, PRD section 3), public only after phase 2b | Dustin |
 | 2026-12-04 | Preview Access uses the existing UMB partners policy (all @umbadvisors.com), not dustin@ alone | Dustin |
-| 2026-12-05 | Home fold states what this is, who it is for and where to start (place x use index); the assembled entry moves below it. Replaces addendum A fix 2. `site/docs/build-plan.v0.3.0.md` | Dustin |
+| 2026-12-05 | Home fold states what this is, who it is for and where to start (place x use index); the assembled entry moves below it. Replaces addendum A fix 2. `site/docs/build-plan.v0.4.0.md` | Dustin |
