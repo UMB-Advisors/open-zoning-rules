@@ -1,0 +1,86 @@
+---
+// The page shell. Fonts are self-hosted (addendum A fix 5). Previews are kept out of search by
+// public/_headers; a page that must never be indexed (a jurisdiction with no published cell) passes
+// `noindex`. Page-specific structured data goes in the `jsonLd` prop, which this shell serializes safely.
+import '@fontsource-variable/newsreader/opsz.css'
+import '@fontsource-variable/newsreader/opsz-italic.css'
+import '@fontsource/ibm-plex-mono/400.css'
+import '@fontsource/ibm-plex-mono/400-italic.css'
+import '@fontsource/ibm-plex-mono/500.css'
+import '@fontsource/ibm-plex-mono/600.css'
+import '../styles/register.css'
+import { href } from '../lib/href'
+import { release } from '../lib/release'
+export interface Crumb { name: string; href: string }
+interface Props {
+  title: string; description: string
+  /** Trail after the home page, last item the current page. Renders the visible crumb and BreadcrumbList. */
+  breadcrumbs?: Crumb[]
+  noindex?: boolean
+  /** One or more schema.org objects, each emitted as its own application/ld+json script. */
+  jsonLd?: Record<string, unknown> | Record<string, unknown>[]
+}
+const { title, description, breadcrumbs = [], noindex = false, jsonLd } = Astro.props
+const m = release().manifest
+const path = Astro.url.pathname.replace(/\/index\.html$/, '/').replace(/\.html$/, '').replace(/(.)\/+$/, '$1') || '/'
+const canonical = href.absolute(path)
+const ld = (x: unknown) => JSON.stringify(x).replace(/</g, '\\u003c')
+const blocks: Record<string, unknown>[] = [
+  { '@context': 'https://schema.org', '@type': 'Organization', name: 'UMB Advisors', url: 'https://umbadvisors.com' },
+  ...(breadcrumbs.length ? [{
+    '@context': 'https://schema.org', '@type': 'BreadcrumbList',
+    itemListElement: [{ name: 'open-zoning-rules', href: href.home() }, ...breadcrumbs].map((b, i) => ({
+      '@type': 'ListItem', position: i + 1, name: b.name, item: href.absolute(b.href),
+    })),
+  }] : []),
+  ...(jsonLd ? (Array.isArray(jsonLd) ? jsonLd : [jsonLd]) : []),
+]
+---
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    {noindex && <meta name="robots" content="noindex" />}
+    <link rel="icon" href="data:," />
+    <title>{title}</title>
+    <meta name="description" content={description} />
+    <link rel="canonical" href={canonical} />
+    {blocks.map((b) => <script type="application/ld+json" set:html={ld(b)} />)}
+  </head>
+  <body class="ra">
+    <header class="ra-mast">
+      <a class="ra-skip" href="#main">Skip to content</a>
+      <a class="ra-mast__name" href={href.home()}>open-zoning-rules</a>
+      <span class="ra-mast__kind">Open zoning data{breadcrumbs.length > 0 && (
+        <nav class="ra-crumbs" aria-label="Breadcrumb">
+          {breadcrumbs.map((b, i) => (
+            <><span aria-hidden="true"> / </span>{i === breadcrumbs.length - 1 ? <a href={b.href} aria-current="page">{b.name}</a> : <a href={b.href}>{b.name}</a>}</>
+          ))}
+        </nav>
+      )}</span>
+      <nav class="ra-mast__nav" aria-label="Site">
+        <a href={href.pick()}>Places and uses</a>
+        <a href={href.release(m.version)}>Release {m.version}</a>
+        <a href={href.about()}>About</a>
+        <a href={href.method()}>Method</a>
+      </nav>
+    </header>
+    <main id="main">
+      <slot />
+    </main>
+    <footer class="ra-foot">
+      <div class="ra-foot__rule" aria-hidden="true"></div>
+      <p class="ra-foot__data">Data: open-zoning-rules contributors, CC-BY-4.0. Release {m.version}, published {m.published}.</p>
+      <nav class="ra-foot__nav" aria-label="About this data">
+        <a href={href.releases()}>Releases</a>
+        <a href={href.about()}>About</a>
+        <a href={href.method()}>Method</a>
+        <a href={href.corrections()}>Corrections</a>
+        <a href={href.ai()}>For AI and machine readers</a>
+      </nav>
+      <p class="ra-foot__maint">Maintained by <a href="https://umbadvisors.com">UMB Advisors</a></p>
+      <p class="ra-foot__note" data-disclaimer>A research dataset, published as is, with no warranty. Not legal advice and not a zoning determination.</p>
+    </footer>
+  </body>
+</html>

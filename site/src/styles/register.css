@@ -1,4 +1,4 @@
-/* Direction A, "The Register". Paper and ink; one rubric red for prohibited; one state blue for
+/* The Register (direction A), site-wide; frozen after foundation, so each lane adds its own CSS file. Paper and ink; one rubric red for prohibited; one state blue for
    the state-law layer. Status is always word + shape; colour is never the only cue. */
 
 :root {
@@ -14,7 +14,7 @@
   --state: #1c3a6e;
   --on-ink: #f3f0e8;
   --on-ink-2: #c4bdae;
-  --serif: 'Newsreader', 'Iowan Old Style', 'Palatino Linotype', Georgia, serif;
+  --serif: 'Newsreader Variable', 'Iowan Old Style', 'Palatino Linotype', Georgia, serif;
   --mono: 'IBM Plex Mono', ui-monospace, 'SFMono-Regular', Menlo, monospace;
   --gut: clamp(16px, 2.8vw, 40px);
   --max: 1360px;
@@ -191,6 +191,18 @@ body.ra {
 .ra-state__conds { list-style: none; margin: 4px 0 0; padding: 0; display: grid; gap: 6px; font-size: 15px; line-height: 1.42; }
 .ra-state__conds li { display: grid; grid-template-columns: 2.2em 1fr; }
 .ra-state__conds .ra-num { color: var(--state); }
+.ra-state__covers { display: grid; gap: 6px; border-top: 1px solid var(--state); padding-top: 10px; }
+/* borrowing C: the conditions are set at the same size as the effect they narrow */
+.ra-state__covers-h { font-size: 16.5px; line-height: 1.45; font-weight: 500; color: var(--state); }
+.ra-state__covers .ra-state__conds, .ra-state__tally { font-size: 16.5px; line-height: 1.45; }
+.ra-state--tag { display: inline-flex; padding: 4px 10px; gap: 0; border-left-width: 3px; font-family: var(--mono); font-size: 13px; font-weight: 600; letter-spacing: 0.04em; }
+.ra-state--tag a { color: var(--state); text-decoration: none; display: inline-flex; align-items: center; gap: 8px; min-height: 44px; }
+.ra-state--tag a:hover { text-decoration: underline; }
+.ra-tkey { font-size: 15.5px; line-height: 1.45; }
+.ra-tkey .ra-label { margin-right: 8px; }
+.ra-withheld__gloss { font-size: 15px; color: var(--ink-2); max-width: 62ch; }
+.ra-crumbs { display: inline; }
+.ra-foot__nav { display: flex; flex-wrap: wrap; gap: 6px 22px; }
 
 /* live sequence: sticky stage, frames driven by data-frame and --t3 / --t5 */
 @media (prefers-reduced-motion: no-preference) {

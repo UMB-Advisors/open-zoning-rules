@@ -1,12 +1,13 @@
 ---
 import { release } from '../../../lib/release'
-import Layout from '../../../directions/a/Layout.astro'
-import Reliance from '../../../directions/a/Reliance.astro'
-import Cell from '../../../directions/a/Cell.astro'
-import Withheld from '../../../directions/a/Withheld.astro'
-import StateLayer from '../../../directions/a/StateLayer.astro'
-import StatusMark from '../../../directions/a/StatusMark.astro'
-import { BASE, cellsFor, districtName, jurisdiction, placeName, useClassName, withheldFor } from '../../../directions/a/data'
+import { href } from '../../../lib/href'
+import Layout from '../../../components/Layout.astro'
+import Reliance from '../../../components/Reliance.astro'
+import Cell from '../../../components/Cell.astro'
+import Withheld from '../../../components/Withheld.astro'
+import StateLayer from '../../../components/StateLayer.astro'
+import StatusMark from '../../../components/StatusMark.astro'
+import { cellsFor, districtName, jurisdiction, placeName, useClassName, withheldFor } from '../../../lib/view'
 
 const JID = 'us-51107'
 const USE = 'battery_storage'
@@ -21,10 +22,10 @@ const allPreempted = cells.every((c) => c.preemption?.state_rule_id === rule?.id
 const groups = (['permitted', 'conditional', 'prohibited', 'unlisted'] as const)
   .map((s) => ({ s, list: cells.filter((c) => c.status === s) }))
   .filter((g) => g.list.length > 0)
-const PAGES: Record<string, string> = { IP: `${BASE}/district-ip` }
+const PAGES: Record<string, string> = { IP: `/directions/a/district-ip` }
 const heads = { permitted: 'Permitted locally', conditional: 'Conditional locally', prohibited: 'Prohibited locally, as written', unlisted: 'Unlisted locally' }
 ---
-<Layout title={`${useName} zoning in ${placeName(j)}`} description={`Every published zoning entry for ${useClassName(USE).toLowerCase()} in ${placeName(j)}: the state rule first, then each district's status with its verbatim evidence, source, date and grade.`} crumb={`${j.name} / ${useName}`}>
+<Layout title={`${useName} zoning in ${placeName(j)}`} description={`Every published zoning entry for ${useClassName(USE).toLowerCase()} in ${placeName(j)}: the state rule first, then each district's status with its verbatim evidence, source, date and grade.`} breadcrumbs={[{ name: j.name, href: href.jurisdiction(JID) }, { name: useName, href: '/directions/a/landing' }]}>
   <section class="ra-lhead">
     <div class="ra-lhead__id">
       <p class="ra-kicker">Jurisdiction × use class · {useClassName(USE)}</p>

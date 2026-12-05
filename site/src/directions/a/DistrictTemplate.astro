@@ -1,11 +1,12 @@
 ---
 import { release, unlistedRuleText } from '../../lib/release'
-import Layout from './Layout.astro'
-import Reliance from './Reliance.astro'
-import Cell from './Cell.astro'
-import Withheld from './Withheld.astro'
-import StatusMark from './StatusMark.astro'
-import { EFFECT_WORD, cellsFor, districtName, jurisdiction, placeName, roman, withheldFor } from './data'
+import Layout from '../../components/Layout.astro'
+import Reliance from '../../components/Reliance.astro'
+import Cell from '../../components/Cell.astro'
+import Withheld from '../../components/Withheld.astro'
+import StatusMark from '../../components/StatusMark.astro'
+import { href } from '../../lib/href'
+import { EFFECT_WORD, cellsFor, districtName, jurisdiction, placeName, roman, withheldFor } from '../../lib/view'
 interface Props { jid: string; code: string }
 const { jid, code } = Astro.props
 const r = release()
@@ -17,7 +18,7 @@ const withheld = withheldFor(jid, (w) => w.district_code === code)
 const rows = r.useClasses.map((u) => ({ u, cell: cells.find((c) => c.use_class === u.id), w: withheld.find((w) => w.use_class === u.id) }))
 const draft = j.code_status === 'unadopted_draft'
 ---
-<Layout title={`${name} (${code}), ${placeName(j)}: zoning register`} description={`Zoning status of seven industrial use classes in the ${name} district of ${placeName(j)}, each with its verbatim evidence, source, date and grade.`} crumb={`${j.name} / ${code}`}>
+<Layout title={`${name} (${code}), ${placeName(j)}: zoning register`} description={`Zoning status of seven industrial use classes in the ${name} district of ${placeName(j)}, each with its verbatim evidence, source, date and grade.`} breadcrumbs={[{ name: j.name, href: href.jurisdiction(jid) }, { name: code, href: Astro.url.pathname }]}>
   <section class="ra-dhead">
     <div class="ra-dhead__id">
       <p class="ra-kicker">District entry · {placeName(j)}</p>

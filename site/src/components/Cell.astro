@@ -1,17 +1,21 @@
 ---
 // One published cell, in full, as every page shows it (PRD section 3). Order: state law first,
 // then the local status, the grade and its causes, the evidence, the provenance chain, notes, history.
-import { unlistedRuleText, type Cell } from '../../lib/release'
+// Every element that carries release text verbatim has data-verbatim; check-dist skips those when it
+// scans site-written text. data-cell-key is carried only here, and check-dist counts it for coverage.
+import { href } from '../lib/href'
+import { unlistedRuleText, type Cell } from '../lib/release'
+import { STATUS_WORD, citeAs, docName, formatSourceDate, hasSourcePage, host, jurisdiction, tableKey } from '../lib/view'
 import StatusMark from './StatusMark.astro'
 import StateLayer from './StateLayer.astro'
-import { STATUS_WORD, citeAs, docName, host, jurisdiction, roman } from './data'
 interface Props {
   cell: Cell; heading: string; sub?: string; id?: string
-  headingLevel?: 2 | 3; stateMode?: 'full' | 'ref'; stateRefId?: string; variant?: 'full' | 'row'
+  headingLevel?: 2 | 3; stateMode?: 'full' | 'ref' | 'tag'; stateRefId?: string; variant?: 'full' | 'row'
 }
 const { cell: c, heading, sub, id, headingLevel = 2, stateMode = 'full', stateRefId, variant = 'full' } = Astro.props
-const H = `h${headingLevel}`
+const H: 'h2' | 'h3' = headingLevel === 3 ? 'h3' : 'h2'
 const j = jurisdiction(c.jurisdiction_id)
+const key = c.evidence.kind === 'table' && c.evidence.symbol ? tableKey(j, c.evidence.symbol) : undefined
 const g = c.gradeView
 const preempted = !!(c.preemption && c.stateRule)
 const ev = c.evidence
@@ -20,11 +24,11 @@ if (c.isStale) labels.push('Stale')
 if (c.parcel_specific) labels.push('Parcel-specific: the rezoning case governs')
 if (c.code_status === 'unadopted_draft') labels.push('Unadopted draft code')
 ---
-<article class:list={['ra-cell', `ra-cell--${variant}`, `is-${c.status}`]} id={id} aria-labelledby={id ? `${id}-h` : undefined}>
+<article class:list={['ra-cell', `ra-cell--${variant}`, `is-${c.status}`]} id={id} aria-labelledby={id ? `${id}-h` : undefined} data-cell-key={`${c.jurisdiction_id}/${c.districtSlug}/${c.use_class}`}>
   <header class="ra-cell__head">
     <H class="ra-cell__title" id={id ? `${id}-h` : undefined}>{heading}</H>
     {sub && <p class="ra-cell__sub">{sub}</p>}
-    <p class="ra-cell__cite"><span>Cite as</span> {citeAs(c)}</p>
+    <p class="ra-cell__cite"><span>Cite as</span> <a href={href.cell(c)}>{citeAs(c)}</a></p>
   </header>
 
   {preempted && <StateLayer rule={c.stateRule!} effect={c.preemption!.effect} mode={stateMode} refId={stateRefId} headingLevel={headingLevel === 2 ? 3 : 4} />}
@@ -54,7 +58,7 @@ if (c.code_status === 'unadopted_draft') labels.push('Unadopted draft code')
     <div class="ra-cell__evidence">
       <p class="ra-label">Evidence{ev.kind === 'absence' ? ', the section searched' : ev.kind === 'table' ? ', the table row' : ''}</p>
       <blockquote class="ra-quote" cite={c.source.url}>
-        <p>{ev.quote}</p>
+        <p data-verbatim>{ev.quote}</p>
         <footer>§ {ev.section}</footer>
       </blockquote>
       {ev.kind === 'table' && (
@@ -64,24 +68,25 @@ if (c.code_status === 'unadopted_draft') labels.push('Unadopted draft code')
           <div><dt>Symbol</dt><dd>{ev.symbol ? ev.symbol : <span class="ra-blank">(blank cell)</span>}</dd></div>
         </dl>
       )}
+      {key && <p class="ra-tkey"><span class="ra-label">Table key</span> <q data-verbatim>{key.quote}</q> § {key.section}</p>}
       {c.local_uses.length > 0 && <p class="ra-uses"><span class="ra-label">Local uses</span> {c.local_uses.join('; ')}</p>}
-      {c.definition_evidence && c.definition_evidence.length > 0 && (
+      {c.definition_evidence && (
         <div class="ra-defs">
-          <p class="ra-label">Definitions</p>
-          {c.definition_evidence.map((d) => <blockquote class="ra-quote ra-quote--small"><p>{d.quote}</p><footer>§ {d.section}</footer></blockquote>)}
+          <p class="ra-label">Definition</p>
+          <blockquote class="ra-quote ra-quote--small"><p data-verbatim>{c.definition_evidence.quote}</p><footer>§ {c.definition_evidence.section}</footer></blockquote>
         </div>
       )}
       {c.absence_hits && c.absence_hits.length > 0 && (
         <div class="ra-defs">
           <p class="ra-label">Search-term hits, explained</p>
-          <ul class="ra-hits">{c.absence_hits.map((h) => <li><strong>{h.term}</strong>: {h.reason} <q>{h.quote}</q> § {h.section}</li>)}</ul>
+          <ul class="ra-hits">{c.absence_hits.map((h) => <li data-verbatim><strong>{h.term}</strong>: {h.reason} <q>{h.quote}</q> § {h.section}</li>)}</ul>
         </div>
       )}
 
       <ol class="ra-chain" aria-label="Provenance">
         <li><span class="ra-num">1</span><span class="k">Section</span><span class="v">{ev.section}</span></li>
-        <li><span class="ra-num">2</span><span class="k">Source</span><span class="v"><a href={c.source.url}>{docName(c.source.url)}</a> <span class="ra-host">{host(c.source.url)}</span></span></li>
-        <li><span class="ra-num">3</span><span class="k">Source date</span><span class="v">{c.source.date ?? 'date unknown'}</span></li>
+        <li><span class="ra-num">2</span><span class="k">Source</span><span class="v"><a href={c.source.url}>{docName(c.source.url)}</a> <span class="ra-host">{host(c.source.url)}</span>{hasSourcePage(c.source.id) && <> · <a href={href.source(c.source.id)}>every entry citing it</a></>}</span></li>
+        <li><span class="ra-num">3</span><span class="k">Source date</span><span class="v">{formatSourceDate(c.source.date)}</span></li>
         <li><span class="ra-num">4</span><span class="k">Checked</span><span class="v">{c.checked_at}</span></li>
         <li><span class="ra-num">5</span><span class="k">Grade</span><span class="v">{g.grade}{g.causes.length ? ` · ${g.causes.length} cause${g.causes.length > 1 ? 's' : ''} above` : ' · no cap applies'}</span></li>
       </ol>
@@ -90,12 +95,12 @@ if (c.code_status === 'unadopted_draft') labels.push('Unadopted draft code')
         <div class="ra-amend">
           <p class="ra-label">Adopted amendments touching this entry</p>
           {c.amendments.map((a) => (
-            <p><a href={a.source.url}>{a.id}</a>, adopted {a.dates.adopted ?? 'date unknown'}: <q>{a.quote}</q> § {a.section}</p>
+            <p><a href={a.source.url}>{a.id}</a>, adopted {a.dates.adopted ?? 'date unknown'}: <q data-verbatim>{a.quote}</q> § {a.section}</p>
           ))}
         </div>
       )}
-      {c.notes && <p class="ra-notes"><span class="ra-label">Note</span> {c.notes}</p>}
-      <p class="ra-hist"><span class="ra-label">History</span> {c.history.map((h, i) => <>{i > 0 && '; '}{h.date}: {h.from ? `${STATUS_WORD[h.from]} to ` : 'entered as '}{STATUS_WORD[h.to]}</>)}</p>
+      {c.notes && <p class="ra-notes"><span class="ra-label">Note</span> <span data-verbatim>{c.notes}</span></p>}
+      <p class="ra-hist" data-history><span class="ra-label">History</span> {c.history.map((h, i) => <>{i > 0 && '; '}{h.date}: {h.from ? `${STATUS_WORD[h.from]} to ` : 'entered as '}{STATUS_WORD[h.to]}</>)}</p>
     </div>
   </div>
 </article>

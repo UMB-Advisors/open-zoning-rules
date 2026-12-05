@@ -1,10 +1,10 @@
 ---
 import { release, unlistedRuleText } from '../../../lib/release'
-import Layout from '../../../directions/a/Layout.astro'
-import Reliance from '../../../directions/a/Reliance.astro'
-import StateLayer from '../../../directions/a/StateLayer.astro'
-import StatusMark from '../../../directions/a/StatusMark.astro'
-import { BASE, EFFECT_WORD, STATUS_WORD, countBy, docName, host, jurisdiction, placeName, roman, tableKey } from '../../../directions/a/data'
+import Layout from '../../../components/Layout.astro'
+import Reliance from '../../../components/Reliance.astro'
+import StateLayer from '../../../components/StateLayer.astro'
+import StatusMark from '../../../components/StatusMark.astro'
+import { EFFECT_WORD, STATUS_WORD, countBy, docName, host, jurisdiction, placeName, roman, tableKey } from '../../../lib/view'
 
 const r = release()
 const m = r.manifest
@@ -34,8 +34,8 @@ const ledger = r.jurisdictions.map((j) => ({
   districts: j.districts.length,
 })).sort((a, b) => a.j.state.localeCompare(b.j.state) || a.j.name.localeCompare(b.j.name))
 const LINKS: Record<string, { href: string; label: string }> = {
-  'us-51107': { href: `${BASE}/landing`, label: 'Battery storage in Loudoun' },
-  'us-12069': { href: `${BASE}/district-lake-a`, label: 'District A, Lake County' },
+  'us-51107': { href: `/directions/a/landing`, label: 'Battery storage in Loudoun' },
+  'us-12069': { href: `/directions/a/district-lake-a`, label: 'District A, Lake County' },
 }
 const STEPS = [
   { t: 'The quote enters, verbatim', d: `The table row exactly as extracted from the county's code.` },
@@ -68,8 +68,8 @@ const STEPS = [
       <figcaption id="hero-chain" class="ra-hero__chain">
         <span class="ra-num">1</span>
         <span><a href={heroRule.url}>{heroRule.citation}</a></span>
-        <span>{host(heroRule.url)}</span>
-        <span>checked {(heroRule as typeof heroRule & { checked_at?: string }).checked_at}</span>
+        <span>{host(heroRule.url ?? '')}</span>
+        <span>checked {heroRule.checked_at}</span>
         <span>{EFFECT_WORD[heroRule.effect]}</span>
         <span class="ra-hero__end">cited by {heroCiting} published entries</span>
         <span class="ra-hero__cond">Condition {roman(0)}: {heroRule.conditions?.[0]}</span>
@@ -147,7 +147,7 @@ const STEPS = [
     </div>
     <p class="ra-seq__after">
       The local table says <strong>{STATUS_WORD[sig.status].toLowerCase()}</strong>. The state rule says that, for the facilities it covers, the local status may not apply as written, and its conditions say which facilities those are.
-      <a href={`${BASE}/landing#${sig.districtSlug}`}>Read every Loudoun battery storage entry</a>
+      <a href={`/directions/a/landing#${sig.districtSlug}`}>Read every Loudoun battery storage entry</a>
     </p>
   </section>
 

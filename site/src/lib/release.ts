@@ -3,6 +3,8 @@
 import { createHash } from 'node:crypto'
 import { existsSync, readFileSync } from 'node:fs'
 import { join, resolve } from 'node:path'
+import Ajv2020 from 'ajv/dist/2020.js'
+import slugMap from '../data/slugs.json'
 import { RELEASE_VERSION } from './config'
 
 // ---------- release types (only the fields the site uses) ----------
@@ -18,25 +20,38 @@ export interface RawCell {
   jurisdiction_id: string; district_code: string; use_class: string; status: Status
   local_uses: string[]; evidence: Evidence; source: { id: string; url: string; date: string | null }
   parcel_specific: boolean; checked_at: string; stale: boolean
-  history: { date: string; from: Status | null; to: Status }[]
+  history: HistoryEntry[]
   review: 'agree' | 'single' | 'disputed'; confidence: Grade
   notes?: string; preemption?: { state_rule_id: string; effect: PreemptionEffect }
-  absence_hits?: AbsenceHit[]; definition_evidence?: Quote[]; see_case?: string | null
+  absence_hits?: AbsenceHit[]; definition_evidence?: Quote; see_case?: string | null
   code_status?: 'unadopted_draft'
 }
-export type PreemptionEffect = 'state_siting_exclusive' | 'local_ban_preempted' | 'local_standards_capped'
+/** What the site keeps of a history entry: the release's `by` and `ref` are internal and are stripped. */
+export interface HistoryEntry { date: string; from: Status | null; to: Status }
+/** A cells.json row as stored, with the internal fields the loader strips. */
+interface StoredCell extends Omit<RawCell, 'history'> {
+  history: (HistoryEntry & { by?: string; ref?: string })[]
+  matched_text?: unknown
+}
 export interface District { district_code: string; district_name: string; family: string; parcel_specific: boolean }
+export interface TableKeyEntry { symbol: string; status: Status; quote: string; section: string }
 export interface Jurisdiction {
   jurisdiction_id: string; name: string; type: string; state: string
-  unlisted_rule: string; code_status?: string; code_version?: string
+  unlisted_rule: string; unlisted_rule_quote?: Quote; code_status?: string; code_version?: string
   conditional_zoning_unmapped: boolean; sources: string[]; districts: District[]
-  case_lookup_url?: string
+  table_key?: TableKeyEntry[]; case_lookup_url?: string
 }
+/** Matches schema/state_rule.schema.json. Every field but the five required ones is optional; a rule
+ *  whose effect is not `none_found` always has citation, quote, url and effective_date (schema if/else). */
 export interface StateRule {
-  id: string; state: string; use_class: string; effect: string; citation: string; quote: string
-  url: string; conditions?: string[]
+  id: string; state: string; use_class: string
+  effect: 'local_ban_preempted' | 'state_siting_optional' | 'state_siting_exclusive' | 'local_standards_capped' | 'none_found'
+  citation?: string; quote?: string; url?: string; effective_date?: string
+  setbacks?: { value: number; unit: 'ft' | 'm' | 'mi'; from: string }[]
+  conditions?: string[]; checked_at: string
 }
-export interface Source { source_id: string; jurisdiction_id: string; kind: string; url: string; source_date: string | null }
+export type PreemptionEffect = Exclude<StateRule['effect'], 'none_found'>
+export interface Source { source_id: string; jurisdiction_id: string; kind: string; url: string; source_date: string }
 export interface UseClass { id: string; name: string; covers: string }
 export interface Amendment {
   id: string; jurisdiction_id: string; kind: string; status: string; dates: Record<string, string>
@@ -65,7 +80,13 @@ export interface WithheldCell {
   jurisdiction_id: string; district_code: string; use_class: string; gate: string; reason: string
 }
 
-export const RELEASE_DIR = resolve(process.cwd(), '..', 'releases', `v${RELEASE_VERSION}`)
+/** The release directory: `OZR_RELEASE_DIR` when set, else the pinned release (build plan section 2). */
+export function releaseDir(env: Record<string, string | undefined> = process.env): string {
+  return env.OZR_RELEASE_DIR ? resolve(env.OZR_RELEASE_DIR) : resolve(process.cwd(), '..', 'releases', `v${RELEASE_VERSION}`)
+}
+export const RELEASE_DIR = releaseDir()
+/** Schemas are read from the repository, never from the release directory under test. */
+export const SCHEMA_DIR = resolve(process.cwd(), '..', 'schema')
 
 // ---------- verification ----------
 export class ReleaseError extends Error {}
@@ -85,10 +106,57 @@ export function verifyRelease(dir: string): Manifest {
   return manifest
 }
 
+/** Validates the release against schema/ (draft 2020-12). manifest, sources and amendments are
+ *  validated whole; cells, jurisdictions and state_rules record by record. withheld.json,
+ *  taxonomy.json and accuracy.json have no schema in schema/, so they are not validated here. */
+export function validateRelease(dir: string, schemaDir = SCHEMA_DIR): void {
+  const ajv = new Ajv2020({ strictTypes: false, allErrors: false })
+  const schema = (f: string) => ajv.compile(JSON.parse(readFileSync(join(schemaDir, f), 'utf8')))
+  const fail = (file: string, where: string, errors: unknown) =>
+    new ReleaseError(`schema check failed for ${file}${where}: ${JSON.stringify(errors)}`)
+  const whole: [string, string][] = [['manifest.json', 'manifest.schema.json'], ['sources.json', 'sources.schema.json'], ['amendments.json', 'amendment.schema.json']]
+  for (const [file, s] of whole) {
+    const v = schema(s)
+    if (!v(read(dir, file))) throw fail(file, '', v.errors)
+  }
+  const perRecord: [string, string][] = [['cells.json', 'record.schema.json'], ['jurisdictions.json', 'jurisdiction.schema.json'], ['state_rules.json', 'state_rule.schema.json']]
+  for (const [file, s] of perRecord) {
+    const v = schema(s)
+    const rows = read<unknown[]>(dir, file)
+    if (!Array.isArray(rows)) throw new ReleaseError(`schema check failed for ${file}: not an array`)
+    rows.forEach((row, i) => { if (!v(row)) throw fail(file, ` record ${i}`, v.errors) })
+  }
+}
+
 // ---------- pure helpers ----------
 /** Lowercase, `/` and whitespace to `-` (PRD section 3, district URLs). */
 export function districtSlug(code: string): string {
   return code.trim().toLowerCase().replace(/[\/\s]+/g, '-')
+}
+
+export type SlugMap = Record<string, Record<string, string>>
+
+/** District slugs from the committed map (src/data/slugs.json, made by scripts/gen-slugs.mjs). A
+ *  district missing from the map, or two districts of one jurisdiction on one slug, fail the build. */
+export function resolveSlugs(
+  jurisdictions: { jurisdiction_id: string; districts: { district_code: string }[] }[], map: SlugMap,
+): Map<string, Map<string, string>> {
+  const out = new Map<string, Map<string, string>>()
+  for (const j of jurisdictions) {
+    const m = map[j.jurisdiction_id]
+    const bySlug = new Map<string, string>()
+    const byCode = new Map<string, string>()
+    for (const d of j.districts) {
+      const s = m?.[d.district_code]
+      if (!s) throw new ReleaseError(`slug map has no entry for ${j.jurisdiction_id} ${d.district_code}; run node scripts/gen-slugs.mjs`)
+      const prev = bySlug.get(s)
+      if (prev !== undefined && prev !== d.district_code) throw new ReleaseError(`slug collision in ${j.jurisdiction_id}: ${prev} and ${d.district_code} -> ${s}`)
+      bySlug.set(s, d.district_code)
+      byCode.set(d.district_code, s)
+    }
+    out.set(j.jurisdiction_id, byCode)
+  }
+  return out
 }
 
 /** withheld.json keys are jurisdiction/district/use_class, and district codes can contain `/`. */
@@ -140,6 +208,7 @@ export const PREEMPTION_TEXT: Record<PreemptionEffect, string> = {
   state_siting_exclusive: 'State siting: for facilities the state rule covers, state law decides siting, not the local status below.',
   local_ban_preempted: 'Local ban preempted: for facilities the state rule covers, state law overrides a local ban, so the local status below may not apply as written.',
   local_standards_capped: 'Local standards capped: for facilities the state rule covers, state law limits what the locality may require.',
+  state_siting_optional: 'State siting optional: for facilities the state rule covers, the applicant may choose a state siting process instead of the local one.',
 }
 
 export function unlistedRuleText(rule: string): string {
@@ -154,16 +223,19 @@ export function unlistedRuleText(rule: string): string {
 // ---------- the loaded release ----------
 export interface Release {
   manifest: Manifest; dir: string; today: string
-  cells: Cell[]; withheld: WithheldCell[]
+  cells: Cell[]; withheld: WithheldCell[]; slugs: Map<string, Map<string, string>>
   jurisdictions: Jurisdiction[]; stateRules: StateRule[]; sources: Source[]; useClasses: UseClass[]; amendments: Amendment[]
   accuracy: unknown
 }
 
-const read = <T>(dir: string, f: string): T => JSON.parse(readFileSync(join(dir, f), 'utf8')) as T
+function read<T = unknown>(dir: string, f: string): T {
+  return JSON.parse(readFileSync(join(dir, f), 'utf8')) as T
+}
 
-export function loadRelease(dir = RELEASE_DIR, today = process.env.BUILD_DATE ?? new Date().toISOString().slice(0, 10)): Release {
+export function loadRelease(dir = RELEASE_DIR, today = process.env.BUILD_DATE ?? new Date().toISOString().slice(0, 10), slugs: SlugMap = slugMap): Release {
   const manifest = verifyRelease(dir)
-  const raw = read<RawCell[]>(dir, 'cells.json')
+  validateRelease(dir)
+  const raw = read<StoredCell[]>(dir, 'cells.json')
   const jurisdictions = read<Jurisdiction[]>(dir, 'jurisdictions.json')
   const stateRules = read<StateRule[]>(dir, 'state_rules.json')
   const sources = read<{ sources: Source[] }>(dir, 'sources.json').sources
@@ -174,18 +246,10 @@ export function loadRelease(dir = RELEASE_DIR, today = process.env.BUILD_DATE ??
   const jById = new Map(jurisdictions.map((j) => [j.jurisdiction_id, j]))
   const ruleById = new Map(stateRules.map((r) => [r.id, r]))
 
-  // slugs: collisions within a jurisdiction fail the build
-  for (const j of jurisdictions) {
-    const seen = new Map<string, string>()
-    for (const d of j.districts) {
-      const s = districtSlug(d.district_code)
-      const prev = seen.get(s)
-      if (prev && prev !== d.district_code) throw new ReleaseError(`slug collision in ${j.jurisdiction_id}: ${prev} and ${d.district_code} -> ${s}`)
-      seen.set(s, d.district_code)
-    }
-  }
+  const slugsById = resolveSlugs(jurisdictions, slugs)
 
-  const cells: Cell[] = raw.map((c) => {
+  // internal fields are never rendered (PRD section 3): matched_text, history[].by and history[].ref
+  const cells: Cell[] = raw.map(({ matched_text: _internal, ...c }) => {
     const j = jById.get(c.jurisdiction_id)
     if (!j) throw new ReleaseError(`cell for unknown jurisdiction ${c.jurisdiction_id}`)
     const d = j.districts.find((x) => x.district_code === c.district_code)
@@ -202,7 +266,7 @@ export function loadRelease(dir = RELEASE_DIR, today = process.env.BUILD_DATE ??
       ...c,
       // internal run references are never rendered (PRD section 3)
       history: c.history.map(({ date, from, to }) => ({ date, from, to })),
-      districtSlug: districtSlug(c.district_code), districtName: d?.district_name ?? c.district_code,
+      districtSlug: slugsById.get(c.jurisdiction_id)?.get(c.district_code) ?? fail(`no slug for ${c.jurisdiction_id} ${c.district_code}: the district is not in jurisdictions.json`), districtName: d?.district_name ?? c.district_code,
       gradeView: view, isStale, stateRule, amendments: touching.filter((a) => a.status === 'adopted'),
     }
   })
@@ -212,7 +276,11 @@ export function loadRelease(dir = RELEASE_DIR, today = process.env.BUILD_DATE ??
     reason: WITHHELD_REASON[w.gate] ?? 'Not published: the cell did not pass the publication checks.',
   }))
 
-  return { manifest, dir, today, cells, withheld, jurisdictions, stateRules, sources, useClasses, amendments, accuracy: read(dir, 'accuracy.json') }
+  return { manifest, dir, today, cells, withheld, slugs: slugsById, jurisdictions, stateRules, sources, useClasses, amendments, accuracy: read(dir, 'accuracy.json') }
+}
+
+function fail(message: string): never {
+  throw new ReleaseError(message)
 }
 
 let cached: Release | undefined

@@ -2,9 +2,9 @@
 // The home page. Its fold answers three questions before any data: what this is, who it is for,
 // and where to start. Every count and name below comes from the pinned release.
 import { release } from '../lib/release'
-import Layout from '../directions/a/Layout.astro'
-import Reliance from '../directions/a/Reliance.astro'
-import { BASE, placeName } from '../directions/a/data'
+import Layout from '../components/Layout.astro'
+import Reliance from '../components/Reliance.astro'
+import { placeName } from '../lib/view'
 import './home.css'
 
 const r = release()
@@ -25,7 +25,7 @@ const ORDER = Object.keys(SHORT)
 const uses = [...r.useClasses].sort((a, b) => ORDER.indexOf(a.id) - ORDER.indexOf(b.id))
 
 // Pages that exist today. Every other pair gets its page in the build.
-const BUILT: Record<string, string> = { 'us-51107|battery_storage': `${BASE}/landing` }
+const BUILT: Record<string, string> = { 'us-51107|battery_storage': `/directions/a/landing` }
 
 const STATE_NAME: Record<string, string> = { FL: 'Florida', GA: 'Georgia', VA: 'Virginia' }
 const states = [...new Set(r.jurisdictions.map((j) => j.state))].sort()

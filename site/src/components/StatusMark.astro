@@ -1,6 +1,6 @@
 ---
 // Status is always word + shape. Colour is a third cue, never the only one.
-import { STATUS_WORD } from './data'
+import { STATUS_WORD } from '../lib/view'
 interface Props { status: 'permitted' | 'conditional' | 'prohibited' | 'unlisted' | 'withheld'; size?: number; word?: boolean; prefix?: string }
 const { status, size = 14, word = true, prefix } = Astro.props
 const label = status === 'withheld' ? 'Not published' : STATUS_WORD[status]
