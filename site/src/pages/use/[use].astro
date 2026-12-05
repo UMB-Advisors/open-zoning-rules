@@ -1,0 +1,119 @@
+---
+// /use/<use>: every jurisdiction's statuses for one use class (PRD section 3), with borrowing B's
+// compact register index: one row per jurisdiction, one linked mark per district, withheld as a
+// hollow mark. A mark links only to a page that exists (hasDistrictPage).
+import Layout from '../../components/Layout.astro'
+import Reliance from '../../components/Reliance.astro'
+import StateLayer from '../../components/StateLayer.astro'
+import StatusMark from '../../components/StatusMark.astro'
+import { STATUSES, entryLabel, useRowsByState } from '../../lanes/b/view'
+import { href } from '../../lib/href'
+import { release, unlistedRuleText } from '../../lib/release'
+import { districtSlugFor, placeName, withheldGloss } from '../../lib/view'
+import '../../styles/b.css'
+
+export function getStaticPaths() {
+  return release().useClasses.map((u) => ({ params: { use: u.id } }))
+}
+
+const { use } = Astro.params as { use: string }
+const r = release()
+const u = r.useClasses.find((x) => x.id === use)!
+const states = useRowsByState(use)
+const rows = states.flatMap((s) => s.rows)
+const total = { permitted: 0, conditional: 0, prohibited: 0, unlisted: 0, withheld: 0 }
+for (const row of rows) for (const k of Object.keys(total) as (keyof typeof total)[]) total[k] += row.counts[k]
+const published = total.permitted + total.conditional + total.prohibited + total.unlisted
+const lower = u.name.toLowerCase()
+---
+<Layout
+  title={`${u.name} zoning, every jurisdiction`}
+  description={`${u.name}: the published zoning status of every district in ${rows.length} jurisdictions, with state rules first and every entry linked to its verbatim evidence, source, date and grade.`}
+  breadcrumbs={[{ name: u.name, href: href.use(use) }]}
+>
+  <section class="ra-lhead">
+    <div>
+      <p class="ra-kicker">Use class · every jurisdiction</p>
+      <h1 class="ra-lhead__title">{u.name} zoning</h1>
+      <p class="b-covers"><span class="ra-label">Covers</span> <span data-verbatim>{u.covers}</span></p>
+      <p class="ra-lhead__tally">
+        {published} published district entries in {rows.filter((x) => x.hasPairPage).length} jurisdictions
+        {STATUSES.filter((s) => total[s]).map((s) => <span><StatusMark status={s} prefix={`${total[s]} `} /></span>)}
+        <span><StatusMark status="withheld" prefix={`${total.withheld} `} /></span>
+      </p>
+      <p class="b-gloss">{withheldGloss} <a href={href.method()}>How the checks work</a></p>
+    </div>
+    <Reliance compact />
+  </section>
+
+  <section class="b-sec" aria-labelledby="counts-h">
+    <h2 class="ra-group__h" id="counts-h">Statuses by jurisdiction</h2>
+    <div class="b-tablewrap">
+      <table class="b-table">
+        <thead>
+          <tr>
+            <th scope="col">Jurisdiction</th>
+            {STATUSES.map((s) => <th scope="col"><StatusMark status={s} /></th>)}
+            <th scope="col"><StatusMark status="withheld" /></th>
+            <th scope="col">Grade C, unconfirmed</th>
+          </tr>
+        </thead>
+        <tbody>
+          {rows.map((row) => (
+            <tr>
+              <th scope="row"><a href={row.hasPairPage ? href.jurisdictionUse(row.j.jurisdiction_id, use) : href.jurisdiction(row.j.jurisdiction_id)}>{placeName(row.j)}</a></th>
+              {STATUSES.map((s) => <td>{row.counts[s]}</td>)}
+              <td>{row.counts.withheld}</td>
+              <td>{row.unconfirmed}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="b-sec" aria-labelledby="index-h">
+    <h2 class="ra-group__h" id="index-h">Register index, district by district</h2>
+    <p class="ra-group__lede">One mark per district. A mark links to its entry, where the evidence, source, date and grade are shown in full. <span class="b-sect">§</span> marks an entry that sits under a state rule: read the rule first. A hollow hatched mark is not published, which is not a yes and not a no.</p>
+    {states.map((s) => (
+      <div class="b-state">
+        <h3 class="b-state__h"><a href={href.state(s.state)}>{s.name}</a></h3>
+        <ol class="b-index">
+          {s.rows.map((row) => (
+            <li class="b-index__row" data-jid={row.j.jurisdiction_id}>
+              <div class="b-index__head">
+                <a class="b-index__name" href={row.hasPairPage ? href.jurisdictionUse(row.j.jurisdiction_id, use) : href.jurisdiction(row.j.jurisdiction_id)}>{placeName(row.j)}</a>
+                {row.preemptions.map((p) => <StateLayer rule={p.rule} effect={p.effect} mode="tag" />)}
+                {!row.hasPairPage && <p class="b-index__none">No published {lower} entry</p>}
+                {row.published > 0 && <p class="b-index__grades">{row.unconfirmed} of {row.published} grade C, unconfirmed{row.labels.map((l) => `; ${l}`).join('')}</p>}
+                {row.counts.unlisted > 0 && <p class="b-index__unlisted">{unlistedRuleText(row.j.unlisted_rule)}</p>}
+              </div>
+              <ol class="b-marks" aria-label={`${placeName(row.j)}: one mark per district`}>
+                {row.entries.map((e) => {
+                  const label = entryLabel(e)
+                  const body = (
+                    <>
+                      {e.kind === 'cell' && e.cell.preemption && <span class="b-sect" aria-hidden="true">§</span>}
+                      <StatusMark status={e.kind === 'cell' ? e.cell.status : 'withheld'} word={false} size={16} />
+                      <span class="b-mark__code" aria-hidden="true">{e.district_code}</span>
+                      <span class="ra-vh">{label}</span>
+                    </>
+                  )
+                  return (
+                    <li class="b-mark" data-entry={e.district_code}>
+                      {e.kind === 'cell'
+                        ? <a href={href.cell(e.cell)} title={label}>{body}</a>
+                        : e.hasPage
+                          ? <a href={href.district(row.j.jurisdiction_id, districtSlugFor(row.j.jurisdiction_id, e.district_code))} title={label}>{body}</a>
+                          : <span class="b-mark__plain" title={label}>{body}</span>}
+                    </li>
+                  )
+                })}
+              </ol>
+            </li>
+          ))}
+        </ol>
+      </div>
+    ))}
+  </section>
+</Layout>

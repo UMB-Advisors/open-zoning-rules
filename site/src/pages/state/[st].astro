@@ -1,0 +1,113 @@
+---
+// /state/<st>: each state rule (PRD section 3). Rules with an effect go through StateLayer in full,
+// with "The rule covers only this", the per-state tally (borrowing C) and every cell they affect.
+// none_found rules go in a plain list, never through StateLayer.
+import Layout from '../../components/Layout.astro'
+import Reliance from '../../components/Reliance.astro'
+import StateLayer from '../../components/StateLayer.astro'
+import StatusMark from '../../components/StatusMark.astro'
+import { affectedCells, byJurisdiction, cellLabels, gradeText, ruleTally, rulesFor, setbackText, statesWithRules } from '../../lanes/b/view'
+import { href } from '../../lib/href'
+import { release, unlistedRuleText, type StateRule } from '../../lib/release'
+import { EFFECT_WORD, formatSourceDate, host, placeName, stateName, useClassName } from '../../lib/view'
+import '../../styles/b.css'
+
+export function getStaticPaths() {
+  return statesWithRules().map((s) => ({ params: { st: s.toLowerCase() } }))
+}
+
+const { st } = Astro.params as { st: string }
+const name = stateName(st)
+const { active, noneFound } = rulesFor(st)
+const r = release()
+const order = (a: StateRule, b: StateRule) =>
+  r.useClasses.findIndex((u) => u.id === a.use_class) - r.useClasses.findIndex((u) => u.id === b.use_class)
+active.sort(order)
+noneFound.sort(order)
+const sections = active.map((rule) => ({ rule, cells: affectedCells(rule.id) }))
+const affected = sections.reduce((n, s) => n + s.cells.length, 0)
+---
+<Layout
+  title={`${name} state zoning rules, by use class`}
+  description={`${name} state law for each use class: what each rule preempts or caps, its citation and conditions verbatim, and every published local entry it lies over.`}
+  breadcrumbs={[{ name, href: href.state(st) }]}
+>
+  <section class="ra-lhead">
+    <div>
+      <p class="ra-kicker">State law · {name}</p>
+      <h1 class="ra-lhead__title">{name} state rules</h1>
+      <p class="ra-lhead__tally">
+        <span>{active.length} with an effect on local zoning</span>
+        <span>{noneFound.length} with no preemption found</span>
+        <span>{affected} published entries sit under a rule</span>
+      </p>
+    </div>
+    <Reliance compact />
+  </section>
+
+  {sections.length > 0 && (
+    <nav class="ra-toc" aria-labelledby="toc-h">
+      <p class="ra-label" id="toc-h">Contents</p>
+      <ol>
+        {sections.map(({ rule, cells }) => (
+          <li><a href={`#${rule.id}`}><span class="ra-toc__name">{useClassName(rule.use_class)}</span><span class="ra-toc__lead"></span><span class="ra-toc__val"><span class="ra-toc__state">§ {EFFECT_WORD[rule.effect]}</span><span class="ra-toc__grade">{cells.length} entries</span></span></a></li>
+        ))}
+        {noneFound.length > 0 && <li><a href="#none-found"><span class="ra-toc__name">No preemption found</span><span class="ra-toc__lead"></span><span class="ra-toc__val"><span class="ra-toc__grade">{noneFound.length} use classes</span></span></a></li>}
+      </ol>
+    </nav>
+  )}
+
+  {sections.map(({ rule, cells }) => (
+    <section class="b-sec b-rule" aria-labelledby={`${rule.id}-use`} data-rule={rule.id}>
+      <h2 class="ra-group__h" id={`${rule.id}-use`}><a href={href.use(rule.use_class)}>{useClassName(rule.use_class)}</a></h2>
+      <StateLayer rule={rule} effect={rule.effect} id={rule.id} headingLevel={3} tally={ruleTally(rule, cells)} />
+      {(rule.effective_date || rule.setbacks?.length) && (
+        <dl class="b-facts">
+          {rule.effective_date && <div><dt>Effective</dt><dd>{formatSourceDate(rule.effective_date)}</dd></div>}
+          {rule.setbacks?.map((s) => <div><dt>Setback</dt><dd>{setbackText(s).measure} from <span data-verbatim>{setbackText(s).from}</span></dd></div>)}
+        </dl>
+      )}
+      {cells.length > 0 && <p class="ra-label b-affected-h">The published entries it lies over</p>}
+      {byJurisdiction(cells).map(({ j, cells: list }) => (
+        <div class="b-jgroup" data-jid={j.jurisdiction_id}>
+          <h3 class="b-jgroup__h"><a href={href.jurisdictionUse(j.jurisdiction_id, rule.use_class)}>{placeName(j)}</a> <span class="ra-group__n">{list.length}</span></h3>
+          {list.some((c) => c.status === 'unlisted') && <p class="b-note">{unlistedRuleText(j.unlisted_rule)}</p>}
+          <ol class="b-rows">
+            {list.map((c) => (
+              <li class="b-row" data-entry={`${c.jurisdiction_id}/${c.districtSlug}/${c.use_class}`}>
+                <a class="b-entry" href={href.cell(c)}>{c.district_code} · {c.districtName}</a>
+                <span class="b-row__status"><span class="b-row__under">Local status, as written</span> <StatusMark status={c.status} /></span>
+                <span class="b-row__grade">{gradeText(c.gradeView)}</span>
+                {cellLabels(c).map((l) => <span class="ra-flag">{l}</span>)}
+              </li>
+            ))}
+          </ol>
+        </div>
+      ))}
+    </section>
+  ))}
+
+  {noneFound.length > 0 && (
+    <section class="b-sec" aria-labelledby="none-found">
+      <h2 class="ra-group__h" id="none-found">No preemption found</h2>
+      <p class="ra-group__lede">For these use classes the release records no {name} statute that preempts or caps local zoning. The search notes are shown as released, including where the search was not exhaustive.</p>
+      <ul class="b-none">
+        {noneFound.map((rule) => (
+          <li id={rule.id}>
+            <h3 class="b-none__h"><a href={href.use(rule.use_class)}>{useClassName(rule.use_class)}</a> <span class="b-none__effect">{EFFECT_WORD.none_found}</span></h3>
+            {rule.citation && <p class="b-none__cite">{rule.url ? <a href={rule.url} data-verbatim>{rule.citation}</a> : <span data-verbatim>{rule.citation}</span>}</p>}
+            {!rule.citation && rule.url && <p class="b-none__cite">Searched: <a href={rule.url}>{host(rule.url)}</a></p>}
+            {rule.quote && <blockquote class="ra-quote ra-quote--small"><p data-verbatim>{rule.quote}</p></blockquote>}
+            {rule.conditions && rule.conditions.length > 0 && (
+              <ul class="b-none__conds">{rule.conditions.map((c) => <li data-verbatim>{c}</li>)}</ul>
+            )}
+            {rule.setbacks && rule.setbacks.length > 0 && (
+              <p class="b-none__setbacks"><span class="ra-label">Setbacks</span> {rule.setbacks.map((s, i) => <>{i > 0 && '; '}{setbackText(s).measure} from <span data-verbatim>{setbackText(s).from}</span></>)}</p>
+            )}
+            <p class="b-none__checked">{rule.effective_date && <>Effective {formatSourceDate(rule.effective_date)} · </>}Checked {rule.checked_at}</p>
+          </li>
+        ))}
+      </ul>
+    </section>
+  )}
+</Layout>
