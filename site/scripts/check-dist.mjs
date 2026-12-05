@@ -89,6 +89,8 @@ export function checkDist({ distDir, releaseDir, slugsPath, site }) {
     const slug = slugs[c.jurisdiction_id]?.[c.district_code]
     if (!slug) { fail('coverage', 'src/data/slugs.json', `no slug for ${c.jurisdiction_id} ${c.district_code}`); continue }
     const key = `${c.jurisdiction_id}/${slug}/${c.use_class}`
+    // one published cell per key: a repeated release row would otherwise collapse into one expected key
+    if (expected.has(key)) { fail('coverage', 'cells.json', `cell ${key} is in the release more than once`); continue }
     expected.set(key, 0)
     const pair = `/j/${c.jurisdiction_id}/${c.use_class}`
     pairs.set(pair, [...(pairs.get(pair) ?? []), key])

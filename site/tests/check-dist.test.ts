@@ -257,3 +257,13 @@ describe('review: banned words in attributes and JSON-LD', () => {
   })
 })
 
+describe('review: coverage counts duplicate release rows', () => {
+  it('fails when cells.json holds one key twice, even when the pages repeat it to match', () => {
+    const f = fixture()
+    const cells = JSON.parse(RELEASE['cells.json'])
+    writeFileSync(join(f.distDir, '..', 'release', 'cells.json'), JSON.stringify([...cells, cells[1]]))
+    f.edit('j/us-00001/lp_gas/index.html', (s) => s.replace('</main>', `${cellHtml('us-00001', 'nb-con-rec', 'lp_gas', false)}</main>`))
+    expect(f.checks()).toContain('coverage')
+  })
+})
+

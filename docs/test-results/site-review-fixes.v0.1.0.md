@@ -464,3 +464,27 @@ green, `pnpm exec vitest run tests/check-dist.test.ts -t "review: banned words"`
 ```
 
 The widened scan passes on the real build: `pnpm build` ends with `check-dist: every check passed`.
+
+## 16. check-dist coverage collapses duplicate release rows (check-dist.mjs:92)
+
+Test: `check-dist.test.ts` "fails when cells.json holds one key twice". Fix: a key seen twice in `cells.json` fails coverage, so the count equals `release.cells.length` with no duplicates.
+
+red, `pnpm exec vitest run tests/check-dist.test.ts -t "holds one key twice"`:
+
+```
+   × review: coverage counts duplicate release rows > fails when cells.json holds one key twice, even when the pages repeat it to match 10ms
+     → expected [] to include 'coverage'
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+ FAIL  tests/check-dist.test.ts > review: coverage counts duplicate release rows > fails when cells.json holds one key twice, even when the pages repeat it to match
+AssertionError: expected [] to include 'coverage'
+ Test Files  1 failed (1)
+      Tests  1 failed | 25 skipped (26)
+```
+
+green, `pnpm exec vitest run tests/check-dist.test.ts -t "holds one key twice"`:
+
+```
+ ✓ tests/check-dist.test.ts (26 tests | 25 skipped) 7ms
+ Test Files  1 passed (1)
+      Tests  1 passed | 25 skipped (26)
+```
