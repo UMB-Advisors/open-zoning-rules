@@ -173,9 +173,11 @@ export const WITHHELD_REASON: Record<string, string> = {
   superseded: 'Not published: a later adopted amendment changes this answer and the evidence does not reflect it yet.',
 }
 
+/** `months` calendar months after `iso`, the day clamped to the month's end (pipeline/ozr/gates.py add_months). */
 export function addMonths(iso: string, months: number): string {
   const [y, m, d] = iso.split('-').map(Number)
-  const t = new Date(Date.UTC(y, m - 1 + months, d))
+  const lastDay = new Date(Date.UTC(y, m - 1 + months + 1, 0)).getUTCDate()
+  const t = new Date(Date.UTC(y, m - 1 + months, Math.min(d, lastDay)))
   return t.toISOString().slice(0, 10)
 }
 
