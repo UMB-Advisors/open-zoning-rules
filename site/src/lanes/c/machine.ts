@@ -43,7 +43,7 @@ export function llmsTxt(): string {
     '## Release and method',
     '',
     link(`Release ${m.version}`, href.release(m.version), 'the manifest, every file with its sha256, downloads, accuracy figures and the changelog'),
-    link('cells.json', href.download('cells.json'), 'every published answer as JSON'),
+    link('cells.json', href.download('cells.json', m.version), 'every published answer as JSON'),
     link('Method', href.method(), 'how answers are extracted, reviewed, graded and held back, and the limits'),
     link('Corrections', href.corrections(), 'how to report a wrong answer with evidence'),
     link('About', href.about(), 'scope, licences and the sources policy'),

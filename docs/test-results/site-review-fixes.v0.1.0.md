@@ -391,3 +391,41 @@ green, `pnpm exec vitest run tests/review.test.ts -t "raw withheld gate"`:
  Test Files  1 passed (1)
       Tests  1 passed | 21 skipped (22)
 ```
+
+## 14. Release version read three ways; script path left URL-encoded (release-dir.mjs:14, release.ts:85, facts.ts, ai.astro, 404.astro)
+
+Tests: `release-version.test.ts` (config mocked to version 9.9.9, release from `OZR_RELEASE_DIR`). Fix: `releaseDir` reads `RELEASE_VERSION` from the environment as the scripts do; every download and release link takes the loaded manifest version; `releaseDirFromEnv` uses `fileURLToPath`, so a path with a space resolves.
+
+red, `pnpm exec vitest run tests/release-version.test.ts -t "one release version"`:
+
+```
+   × one release version everywhere > release.ts reads RELEASE_VERSION from the environment, as copy-release and check-dist do 20ms
+     → expected '/home/bob/code/umb-advisors/open-zoni…' to match /releases[\\/]v0\.2\.0$/]v0\.2\.0$
+   × one release version everywhere > download and release links follow the loaded manifest, not the pinned config value 62ms
+     → expected '/downloads/v9.9.9/manifest.json' to be '/downloads/v0.1.0/manifest.json' // Object.is equality
+   × one release version everywhere > releaseDirFromEnv decodes a checkout path with a space 18ms
+     → expected '/home/bob/code/.tmp/ozr%204n1hwk/a%20…' to be '/home/bob/code/.tmp/ozr 4n1hwk/a b/re…' // Object.is equality
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 3 ⎯⎯⎯⎯⎯⎯⎯
+ FAIL  tests/release-version.test.ts > one release version everywhere > release.ts reads RELEASE_VERSION from the environment, as copy-release and check-dist do
+AssertionError: expected '/home/bob/code/umb-advisors/open-zoni…' to match /releases[\\/]v0\.2\.0$/]v0\.2\.0$
+- Expected: 
++ Received: 
+ FAIL  tests/release-version.test.ts > one release version everywhere > download and release links follow the loaded manifest, not the pinned config value
+AssertionError: expected '/downloads/v9.9.9/manifest.json' to be '/downloads/v0.1.0/manifest.json' // Object.is equality
+Expected: "/downloads/v0.1.0/manifest.json"
+Received: "/downloads/v9.9.9/manifest.json"
+ FAIL  tests/release-version.test.ts > one release version everywhere > releaseDirFromEnv decodes a checkout path with a space
+AssertionError: expected '/home/bob/code/.tmp/ozr%204n1hwk/a%20…' to be '/home/bob/code/.tmp/ozr 4n1hwk/a b/re…' // Object.is equality
+Expected: "/home/bob/code/.tmp/ozr 4n1hwk/a b/releases/v0.1.0"
+Received: "/home/bob/code/.tmp/ozr%204n1hwk/a%20b/releases/v0.1.0"
+ Test Files  1 failed (1)
+      Tests  3 failed (3)
+```
+
+green, `pnpm exec vitest run tests/release-version.test.ts -t "one release version"`:
+
+```
+ ✓ tests/release-version.test.ts (3 tests) 181ms
+ Test Files  1 passed (1)
+      Tests  3 passed (3)
+```

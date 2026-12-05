@@ -86,9 +86,10 @@ export interface WithheldCell {
   jurisdiction_id: string; district_code: string; use_class: string; gate: string; reason: string
 }
 
-/** The release directory: `OZR_RELEASE_DIR` when set, else the pinned release (build plan section 2). */
+/** The release directory: `OZR_RELEASE_DIR` when set, else `releases/v<RELEASE_VERSION>`, the version from
+ *  the environment or the pinned one (build plan section 2), as scripts/release-dir.mjs resolves it. */
 export function releaseDir(env: Record<string, string | undefined> = process.env): string {
-  return env.OZR_RELEASE_DIR ? resolve(env.OZR_RELEASE_DIR) : resolve(process.cwd(), '..', 'releases', `v${RELEASE_VERSION}`)
+  return env.OZR_RELEASE_DIR ? resolve(env.OZR_RELEASE_DIR) : resolve(process.cwd(), '..', 'releases', `v${env.RELEASE_VERSION || RELEASE_VERSION}`)
 }
 export const RELEASE_DIR = releaseDir()
 /** Schemas are read from the repository, never from the release directory under test. */

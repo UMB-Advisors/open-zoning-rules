@@ -14,7 +14,7 @@ const files = [
   { h: href.llmsFull(), name: 'llms-full.txt', what: 'Every published answer as plain text: status, grade and its cause, any state rule first, the quote, the source and the citable URL.' },
   { h: href.sitemap(), name: 'sitemap.xml', what: 'Every indexable page.' },
   { h: href.robots(), name: 'robots.txt', what: 'The crawling policy below.' },
-  { h: href.download('cells.json'), name: 'cells.json', what: `Release ${m.version}'s answers as JSON. Every other file, with its hash, is on the release page.` },
+  { h: href.download('cells.json', m.version), name: 'cells.json', what: `Release ${m.version}'s answers as JSON. Every other file, with its hash, is on the release page.` },
 ]
 ---
 <Layout

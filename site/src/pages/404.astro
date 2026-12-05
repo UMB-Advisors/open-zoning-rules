@@ -2,6 +2,7 @@
 // 404: served by the Worker for any path with no page. Never indexed, never in the sitemap.
 import Layout from '../components/Layout.astro'
 import { href } from '../lib/href'
+import { release } from '../lib/release'
 import '../styles/c.css'
 ---
 <Layout title="No page here: open-zoning-rules" description="This address has no page on open-zoning-rules." noindex>
@@ -14,7 +15,7 @@ import '../styles/c.css'
     <ul class="c-list c-404__go">
       <li><a href={href.home()}>Start from the home page</a></li>
       <li><a href={href.pick()}>Pick a place and a use</a></li>
-      <li><a href={href.release()}>The current release and its downloads</a></li>
+      <li><a href={href.release(release().manifest.version)}>The current release and its downloads</a></li>
       <li><a href={href.method()}>How the answers are made</a></li>
     </ul>
   </div>

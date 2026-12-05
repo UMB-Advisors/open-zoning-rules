@@ -19,9 +19,9 @@ export interface ReleaseFile { path: string; sha256?: string; format: string; hr
 export function releaseFiles(): ReleaseFile[] {
   const m = release().manifest
   return [
-    { path: 'manifest.json', format: 'json', href: href.download('manifest.json') },
-    ...m.files.map((f) => ({ path: f.path, sha256: f.sha256, format: f.format ?? ext(f.path), href: href.download(f.path) })),
-    ...(m.other_files ?? []).map((f) => ({ path: f.path, sha256: f.sha256, format: ext(f.path), href: href.download(f.path) })),
+    { path: 'manifest.json', format: 'json', href: href.download('manifest.json', m.version) },
+    ...m.files.map((f) => ({ path: f.path, sha256: f.sha256, format: f.format ?? ext(f.path), href: href.download(f.path, m.version) })),
+    ...(m.other_files ?? []).map((f) => ({ path: f.path, sha256: f.sha256, format: ext(f.path), href: href.download(f.path, m.version) })),
   ]
 }
 const ext = (p: string) => p.split('.').pop() ?? ''
