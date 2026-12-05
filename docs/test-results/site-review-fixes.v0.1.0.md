@@ -610,3 +610,30 @@ green, `pnpm exec vitest run tests/check-dist.test.ts -t "district redirects res
  Test Files  1 passed (1)
       Tests  1 passed | 29 skipped (30)
 ```
+
+## 2a. Follow-up to fix 2: one reviewer did confirm a review=single answer
+
+Test: `review.test.ts` "says so on the cell and on /method", tightened. `grade.py` assigns `single` only when the one surviving reviewer label agrees with the extractor, so "no independent confirmation" was also false. Fix: the cause says the one passing reviewer answer agrees, and grade B needs both.
+
+red, `pnpm exec vitest run tests/review.test.ts -t "says so on the cell and on /method"`:
+
+```
+   × review=single means one reviewer answer passed the checks, not that one reviewer ran (grade.py:159) > says so on the cell and on /method 4ms
+     → expected 'Only one reviewer model\'s answer pas…' not to match /no independent confirmation/i
+   ↓ an amendment without dates or section renders (schema/amendment.schema.json makes both optional) > Cell renders the amendment with no TypeError, no dangling § and no "undefined"
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+ FAIL  tests/review.test.ts > review=single means one reviewer answer passed the checks, not that one reviewer ran (grade.py:159) > says so on the cell and on /method
+AssertionError: expected 'Only one reviewer model\'s answer pas…' not to match /no independent confirmation/i
+- Expected: 
++ Received: 
+ Test Files  1 failed (1)
+      Tests  1 failed | 22 skipped (23)
+```
+
+green, `pnpm exec vitest run tests/review.test.ts -t "says so on the cell and on /method"`:
+
+```
+ ✓ tests/review.test.ts (23 tests | 22 skipped) 27ms
+ Test Files  1 passed (1)
+      Tests  1 passed | 22 skipped (23)
+```

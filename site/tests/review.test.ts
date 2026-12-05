@@ -41,7 +41,8 @@ describe('review=single means one reviewer answer passed the checks, not that on
     expect(single.length).toBeGreaterThan(0)
     for (const c of single) {
       expect(c.gradeView.causes.join(' ')).not.toMatch(/only one reviewer (model )?ran/i)
-      expect(c.gradeView.causes).toContain("Only one reviewer model's answer passed the evidence checks, so the answer has no independent confirmation.")
+      expect(c.gradeView.causes.join(' ')).not.toMatch(/no independent confirmation/i)
+      expect(c.gradeView.causes).toContain("Only one reviewer model's answer passed the evidence checks. It agrees with the extracted answer, but grade B needs both reviewers to agree.")
     }
     const text = (await render(Method)).text
     expect(text).not.toMatch(/only one reviewer (model )?ran/i)

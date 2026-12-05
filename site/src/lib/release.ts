@@ -224,7 +224,7 @@ export function gradeView(cell: RawCell, today: string, staleAfterMonths: number
   // the release's grade already includes a drop if it was stale at release time
   const grade = isStale && !cell.stale ? GRADE_DROP[cell.confidence] : cell.confidence
   const causes: string[] = []
-  if (cell.review === 'single') causes.push("Only one reviewer model's answer passed the evidence checks, so the answer has no independent confirmation.")
+  if (cell.review === 'single') causes.push("Only one reviewer model's answer passed the evidence checks. It agrees with the extracted answer, but grade B needs both reviewers to agree.")
   if (cell.review === 'disputed') causes.push('The reviewer models disagreed with the extracted answer.')
   if (cell.parcel_specific) causes.push('Planned-development or conditionally rezoned district: the rezoning case file governs each parcel, so the grade is capped at C.')
   if (cell.code_status === 'unadopted_draft') causes.push('The cited code is an unadopted draft, so the grade is capped at C.')
