@@ -21,8 +21,10 @@ import { RELEASE_DIR, addMonths, amendmentTouches, gradeView, isPendingAmendment
 const r = release()
 let container: AstroContainer
 beforeAll(async () => { container = await AstroContainer.create() })
-const render = async (C: Parameters<AstroContainer['renderToString']>[0], props: Record<string, unknown> = {}, params: Record<string, string> = {}) =>
-  parse(await container.renderToString(C, { props, params, request: new Request('https://zoning.umbadvisors.com/') }))
+type Component = Parameters<AstroContainer['renderToString']>[0]
+// Pages with getStaticPaths type their props as never, so they are passed as unknown and cast, as lane-c.test.ts does.
+const render = async (C: unknown, props: Record<string, unknown> = {}, params: Record<string, string> = {}) =>
+  parse(await container.renderToString(C as Component, { props, params, request: new Request('https://zoning.umbadvisors.com/') }))
 
 describe('addMonths clamps to month end, as pipeline/ozr/gates.py add_months does', () => {
   it('2024-02-29 plus 12 months is 2025-02-28, and 2024-01-31 plus 1 month is 2024-02-29', () => {
