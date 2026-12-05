@@ -1,0 +1,169 @@
+---
+// /j/<jid>: one jurisdiction (PRD section 3). The district x use grid, the unlisted rule and unmapped
+// rezoning conditions in words, the state rules, the sources and the withheld count with its gloss.
+// A jurisdiction with no published cell (Palm Beach today) says so and why, and is noindex.
+import Layout from '../../../components/Layout.astro'
+import Reliance from '../../../components/Reliance.astro'
+import StatusMark from '../../../components/StatusMark.astro'
+import { href } from '../../../lib/href'
+import { release, unlistedRuleText } from '../../../lib/release'
+import {
+  EFFECT_WORD, STATUS_WORD, cellsFor, countBy, docName, districtSlugFor, formatSourceDate, hasDistrictPage, hasPublishedCells,
+  host, placeName, stateName, withheldFor, withheldGloss,
+} from '../../../lib/view'
+import { STATUSES, byCode, conditionalZoningText, hasPairPage, sourcesFor, stateRulesFor } from '../../../lanes/a/view'
+import '../../../styles/j.css'
+
+export function getStaticPaths() {
+  return release().jurisdictions.map((j) => ({ params: { jid: j.jurisdiction_id }, props: { j } }))
+}
+const { j } = Astro.props
+const jid = j.jurisdiction_id
+const r = release()
+const published = hasPublishedCells(jid)
+const cells = cellsFor(jid)
+const withheld = withheldFor(jid)
+const counts = countBy(cells, (c) => c.status)
+const draft = j.code_status === 'unadopted_draft'
+const districts = [...j.districts].sort((a, b) => byCode(a.district_code, b.district_code))
+const grid = districts.map((d) => ({
+  d,
+  page: hasDistrictPage(jid, d.district_code),
+  marks: r.useClasses.map((u) => ({
+    u,
+    cell: cells.find((c) => c.district_code === d.district_code && c.use_class === u.id),
+    w: withheld.find((w) => w.district_code === d.district_code && w.use_class === u.id),
+  })),
+}))
+const rules = stateRulesFor(j)
+const active = rules.filter((s) => s.effect !== 'none_found')
+const none = rules.filter((s) => s.effect === 'none_found')
+const useName = (id: string) => r.useClasses.find((u) => u.id === id)?.name ?? id
+const reasons = Object.entries(countBy(withheld, (w) => w.reason)).sort((a, b) => b[1] - a[1])
+const sources = sourcesFor(j)
+---
+<Layout
+  title={published ? `Zoning for industrial uses in ${placeName(j)}` : `${placeName(j)}: no published zoning entries`}
+  description={published
+    ? `Zoning status by district for ${r.useClasses.length} industrial use classes in ${placeName(j)}: ${cells.length} published entries, each with its verbatim evidence, source, date and grade.`
+    : `No zoning entry for ${placeName(j)} is published in release ${r.manifest.version}, and why.`}
+  breadcrumbs={[{ name: j.name, href: href.jurisdiction(jid) }]}
+  noindex={!published}
+>
+  <section class="ra-dhead">
+    <div class="ra-dhead__id">
+      <p class="ra-kicker">Jurisdiction · {stateName(j.state)} · {j.jurisdiction_id}</p>
+      <h1 class="ra-dhead__title">{j.name}, {j.state}</h1>
+      <dl class="ra-facts">
+        <div><dt>Entries</dt><dd>
+          {cells.length} published, {withheld.length} not published, across {j.districts.length} districts and {r.useClasses.length} use classes
+          {cells.length > 0 && <span class="j-counts">{STATUSES.filter((s) => counts[s]).map((s) => <StatusMark status={s} prefix={`${counts[s]} `} />)}</span>}
+        </dd></div>
+        {published && withheld.length > 0 && <div><dt>Not published</dt><dd>{withheldGloss} <a href={href.method()}>How the checks work</a></dd></div>}
+        <div><dt>Unlisted uses</dt><dd>
+          {unlistedRuleText(j.unlisted_rule)}
+          {j.unlisted_rule_quote && <span class="j-quote"><q data-verbatim>{j.unlisted_rule_quote.quote}</q> § {j.unlisted_rule_quote.section}</span>}
+        </dd></div>
+        <div><dt>Rezonings</dt><dd>{conditionalZoningText(j.conditional_zoning_unmapped)}{j.case_lookup_url && <> <a href={j.case_lookup_url}>The rezoning case lookup</a></>}</dd></div>
+        {draft && <div class="is-flag"><dt>Code</dt><dd>Unadopted draft{j.code_version && j.code_version !== 'unknown' ? `, version ${j.code_version}` : ', version unknown'}. Every grade here is capped at C.</dd></div>}
+      </dl>
+    </div>
+    <Reliance compact />
+  </section>
+
+  {published ? (
+    <section class="j-sec" aria-labelledby="grid-h">
+      <header class="j-sec__head">
+        <h2 id="grid-h" class="ra-sec-h">Districts by use class</h2>
+        <p class="j-sec__note">Each mark is the local status as written. § marks a state rule that lies over it; read the entry before relying on the mark.</p>
+      </header>
+      <div class="j-grid__wrap">
+        <table class="j-grid">
+          <thead>
+            <tr>
+              <th scope="col">District</th>
+              {r.useClasses.map((u) => <th scope="col">{hasPairPage(jid, u.id) ? <a href={href.jurisdictionUse(jid, u.id)}>{u.name}</a> : u.name}</th>)}
+            </tr>
+          </thead>
+          <tbody>
+            {grid.map(({ d, page, marks }) => (
+              <tr>
+                <th scope="row">
+                  {page
+                    ? <a href={href.district(jid, districtSlugFor(jid, d.district_code))}><span class="j-code">{d.district_code}</span> {d.district_name}</a>
+                    : <><span class="j-code">{d.district_code}</span> {d.district_name}</>}
+                </th>
+                {marks.map(({ u, cell, w }) => {
+                  const label = `${u.name}: ${cell ? `${cell.preemption ? `${EFFECT_WORD[cell.preemption.effect]}, then ` : ''}${STATUS_WORD[cell.status]}, grade ${cell.gradeView.grade}` : w ? 'Not published' : 'No entry'}`
+                  const mark = cell
+                    ? <>{cell.preemption && <span class="j-grid__sec" aria-hidden="true">§</span>}<StatusMark status={cell.status} word={false} /><span class="j-grid__g" aria-hidden="true">{cell.gradeView.grade}</span></>
+                    : w ? <StatusMark status="withheld" word={false} /> : <span class="j-grid__none" aria-hidden="true">·</span>
+                  return (
+                    <td>
+                      {page && (cell || w)
+                        ? <a href={href.cell({ jurisdiction_id: jid, districtSlug: districtSlugFor(jid, d.district_code), use_class: u.id })} title={label}>{mark}<span class="ra-vh">{label}</span></a>
+                        : <span title={label}>{mark}<span class="ra-vh">{label}</span></span>}
+                    </td>
+                  )
+                })}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      <p class="j-grid__key">Key: <StatusMark status="permitted" /> <StatusMark status="conditional" /> <StatusMark status="prohibited" /> <StatusMark status="unlisted" /> <StatusMark status="withheld" /> <span>· No entry</span> <span>Letters are grades; C is unconfirmed.</span></p>
+    </section>
+  ) : (
+    <section class="j-sec" aria-labelledby="why-h">
+      <header class="j-sec__head">
+        <h2 id="why-h" class="ra-sec-h">Nothing published here yet, and why</h2>
+        <p class="j-sec__note">Release {r.manifest.version} lists {j.districts.length} districts and {withheld.length} district and use class entries for {j.name}. The automated checks held every one back, so this page shows no status. A missing answer is not permission and not a prohibition.</p>
+      </header>
+      <ul class="j-why">
+        {reasons.map(([reason, n]) => <li><span class="j-why__n">{n}</span> <span>{reason}</span></li>)}
+      </ul>
+      <p class="j-sec__note">{withheldGloss} <a href={href.method()}>How the checks work</a></p>
+    </section>
+  )}
+
+  <section class="j-sec" aria-labelledby="state-h">
+    <header class="j-sec__head">
+      <h2 id="state-h" class="ra-sec-h">State law in {stateName(j.state)}</h2>
+      <p class="j-sec__note">A state rule is read before the local status it lies over. <a href={href.state(j.state)}>Every {stateName(j.state)} state rule, in full</a></p>
+    </header>
+    {active.length > 0 && (
+      <ul class="j-rules">
+        {active.map((s) => (
+          <li>
+            <span class="j-rules__use">{useName(s.use_class)}</span>
+            <span class="j-rules__effect"><span aria-hidden="true">§</span> {EFFECT_WORD[s.effect]}</span>
+            <span class="j-rules__cite">{s.citation && (s.url ? <a href={s.url} data-verbatim>{s.citation}</a> : <span data-verbatim>{s.citation}</span>)}</span>
+            {hasPairPage(jid, s.use_class) && <a class="j-rules__go" href={href.jurisdictionUse(jid, s.use_class)}>The rule over {j.name}'s entries</a>}
+          </li>
+        ))}
+      </ul>
+    )}
+    {none.length > 0 && <p class="j-sec__note">No preemption found for: {none.map((s) => useName(s.use_class)).join('; ')}.</p>}
+  </section>
+
+  <section class="j-sec" aria-labelledby="src-h">
+    <header class="j-sec__head">
+      <h2 id="src-h" class="ra-sec-h">Sources</h2>
+      <p class="j-sec__note">Documents recorded for {j.name}. A source a published entry cites has its own page listing every entry that cites it.</p>
+    </header>
+    <ul class="j-src">
+      {sources.map(({ id, source, page }) => (
+        <li>
+          <span class="j-src__kind">{source?.kind ?? 'source'}</span>
+          <span class="j-src__doc">
+            {page
+              ? <a href={href.source(id)}>{source ? docName(source.url) : id}</a>
+              : source ? <a href={source.url}>{docName(source.url)}</a> : <span>{id}</span>}
+            {source && <span class="ra-host"> {host(source.url)}</span>}
+          </span>
+          <span class="j-src__date">{formatSourceDate(source?.source_date)}</span>
+        </li>
+      ))}
+    </ul>
+  </section>
+</Layout>

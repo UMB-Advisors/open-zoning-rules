@@ -1,0 +1,82 @@
+---
+// /j/<jid>/d/<slug>: one district, every use class, each cell in full and anchored #<use_class>, so
+// every published cell has its citable URL (PRD section 3). Only districts with a published cell.
+import Layout from '../../../../components/Layout.astro'
+import Reliance from '../../../../components/Reliance.astro'
+import Cell from '../../../../components/Cell.astro'
+import Withheld from '../../../../components/Withheld.astro'
+import StatusMark from '../../../../components/StatusMark.astro'
+import { href } from '../../../../lib/href'
+import { release, unlistedRuleText } from '../../../../lib/release'
+import { EFFECT_WORD, cellsFor, jurisdiction, placeName, roman, withheldFor } from '../../../../lib/view'
+import { districts, hasPairPage } from '../../../../lanes/a/view'
+import '../../../../styles/j.css'
+
+export function getStaticPaths() {
+  return districts().map(({ jid, code, slug }) => ({ params: { jid, slug }, props: { code } }))
+}
+interface Props { code: string }
+const { jid, slug } = Astro.params as { jid: string; slug: string }
+const { code } = Astro.props
+const r = release()
+const j = jurisdiction(jid)
+const d = j.districts.find((x) => x.district_code === code)!
+const cells = cellsFor(jid, (c) => c.district_code === code)
+const withheld = withheldFor(jid, (w) => w.district_code === code)
+const rows = r.useClasses.map((u) => ({ u, cell: cells.find((c) => c.use_class === u.id), w: withheld.find((w) => w.use_class === u.id) }))
+const draft = j.code_status === 'unadopted_draft'
+const name = d.district_name
+---
+<Layout
+  title={`${name} (${code}), ${placeName(j)}: zoning by use class`}
+  description={`Zoning status of ${r.useClasses.length} industrial use classes in the ${name} district of ${placeName(j)}, each with its verbatim evidence, source, date and grade.`}
+  breadcrumbs={[{ name: j.name, href: href.jurisdiction(jid) }, { name: code, href: href.district(jid, slug) }]}
+>
+  <section class="ra-dhead">
+    <div class="ra-dhead__id">
+      <p class="ra-kicker">District · {placeName(j)}</p>
+      <h1 class="ra-dhead__title"><span class="ra-dhead__code">{code}</span> {name}</h1>
+      <dl class="ra-facts">
+        <div><dt>Family</dt><dd>{d.family}</dd></div>
+        <div><dt>Entries</dt><dd>{cells.length} published, {withheld.length} not published, of {r.useClasses.length} use classes</dd></div>
+        <div><dt>Unlisted uses</dt><dd>{unlistedRuleText(j.unlisted_rule)}</dd></div>
+        {d.parcel_specific && <div class="is-flag"><dt>Parcels</dt><dd>Planned-development or conditionally rezoned district: the rezoning case file governs each parcel.</dd></div>}
+        {draft && <div class="is-flag"><dt>Code</dt><dd>Unadopted draft{j.code_version && j.code_version !== 'unknown' ? `, version ${j.code_version}` : ', version unknown'}. Every grade here is capped at C.</dd></div>}
+      </dl>
+    </div>
+    <Reliance compact />
+  </section>
+
+  <nav class="ra-toc" aria-label="Use classes in this district">
+    <p class="ra-label">Contents</p>
+    <ol>
+      {rows.map(({ u, cell, w }, i) => (
+        <li>
+          <a href={`#${u.id}`}>
+            <span class="ra-num">{roman(i)}</span>
+            <span class="ra-toc__name">{u.name}</span>
+            <span class="ra-toc__lead" aria-hidden="true"></span>
+            <span class="ra-toc__val">
+              {cell?.preemption && <span class="ra-toc__state">§ {EFFECT_WORD[cell.preemption.effect]}, then</span>}
+              {cell ? <StatusMark status={cell.status} /> : w ? <StatusMark status="withheld" /> : <span>No entry</span>}
+              {cell && <span class="ra-toc__grade">Grade {cell.gradeView.grade}{cell.gradeView.grade === 'C' ? ', unconfirmed' : ''}</span>}
+            </span>
+          </a>
+        </li>
+      ))}
+    </ol>
+  </nav>
+
+  <div class="ra-entries">
+    {rows.map(({ u, cell, w }, i) => (
+      <div class="j-entry">
+        {cell
+          ? <Cell cell={cell} id={u.id} heading={u.name} sub={`Entry ${roman(i)} · ${code}, ${j.name}`} />
+          : w
+            ? <Withheld w={w} id={u.id} heading={u.name} sub={`Entry ${roman(i)} · ${code}, ${j.name}`} />
+            : <article class="ra-withheld" id={u.id}><h2 class="ra-withheld__title">{u.name}</h2><p class="ra-withheld__reason">No entry for this use class in this district in release {r.manifest.version}.</p></article>}
+        {hasPairPage(jid, u.id) && <p class="j-entry__more"><a href={href.jurisdictionUse(jid, u.id)}>Every {u.name.toLowerCase()} entry in {j.name}</a></p>}
+      </div>
+    ))}
+  </div>
+</Layout>

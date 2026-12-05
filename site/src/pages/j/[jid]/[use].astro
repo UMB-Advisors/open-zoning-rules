@@ -1,0 +1,116 @@
+---
+// /j/<jid>/<use>: the search-landing page (PRD section 3). The state rule once at the top, in full,
+// with "The rule covers only this" and the per-state tally (borrowing C); each row then carries only a
+// short linked preemption tag before its local status (addendum A fix 3); a contents index by status.
+import Layout from '../../../components/Layout.astro'
+import Reliance from '../../../components/Reliance.astro'
+import Cell from '../../../components/Cell.astro'
+import Withheld from '../../../components/Withheld.astro'
+import StateLayer from '../../../components/StateLayer.astro'
+import StatusMark from '../../../components/StatusMark.astro'
+import { href } from '../../../lib/href'
+import { release } from '../../../lib/release'
+import { EFFECT_WORD, cellsFor, districtName, jurisdiction, placeName, stateName, useClassName, withheldFor } from '../../../lib/view'
+import { activeEffect, byCode, groupByStatus, pairs, stateTally } from '../../../lanes/a/view'
+import '../../../styles/j.css'
+
+export function getStaticPaths() {
+  return pairs().map(({ jid, use }) => ({ params: { jid, use } }))
+}
+const { jid, use } = Astro.params as { jid: string; use: string }
+const r = release()
+const j = jurisdiction(jid)
+const useName = useClassName(use)
+const cells = cellsFor(jid, (c) => c.use_class === use)
+const withheld = withheldFor(jid, (w) => w.use_class === use).sort((a, b) => byCode(a.district_code, b.district_code))
+const groups = groupByStatus(cells)
+
+// Every rule the page's cells cite, each in full once; rows link their tag to it.
+const ruleIds = [...new Set(cells.flatMap((c) => (c.preemption ? [c.preemption.state_rule_id] : [])))]
+const cited = ruleIds.map((id) => r.stateRules.find((s) => s.id === id)!)
+  .flatMap((rule) => { const effect = activeEffect(rule); return effect ? [{ rule, effect, anchor: `rule-${rule.id}` }] : [] })
+const anchorFor = (ruleId: string) => cited.find((x) => x.rule.id === ruleId)?.anchor
+const preemptedCount = cells.filter((c) => c.preemption).length
+// The state's rule for this use when no cell cites one: shown plainly, never as a preemption.
+const plain = cited.length === 0 ? r.stateRules.find((s) => s.state === j.state && s.use_class === use) : undefined
+
+const HEADS = { permitted: 'Permitted locally', conditional: 'Conditional locally', prohibited: 'Prohibited locally', unlisted: 'Unlisted locally' } as const
+const rowId = (slug: string) => `d-${slug}`
+---
+<Layout
+  title={`${useName} zoning in ${placeName(j)}`}
+  description={`Every published zoning entry for ${useName.toLowerCase()} in ${placeName(j)}: ${cited.length ? 'the state rule first, then ' : ''}each district's status with its verbatim evidence, source, date and grade.`}
+  breadcrumbs={[{ name: j.name, href: href.jurisdiction(jid) }, { name: useName, href: href.jurisdictionUse(jid, use) }]}
+>
+  <section class="ra-lhead">
+    <div class="ra-lhead__id">
+      <p class="ra-kicker">Jurisdiction × use class · <a href={href.use(use)}>{useName}</a></p>
+      <h1 class="ra-lhead__title">{useName} zoning in {placeName(j)}</h1>
+      <p class="ra-lhead__tally">
+        {cells.length} published district {cells.length === 1 ? 'entry' : 'entries'}
+        {groups.map((g) => <span class="ra-lhead__t"><StatusMark status={g.s} prefix={`${g.list.length} `} /></span>)}
+        {withheld.length > 0 && <span class="ra-lhead__t"><StatusMark status="withheld" prefix={`${withheld.length} `} /></span>}
+      </p>
+    </div>
+    <Reliance compact />
+  </section>
+
+  {cited.map(({ rule, effect, anchor }) => (
+    <section class="ra-lrule" aria-labelledby={`${anchor}-h`}>
+      <div class="ra-lrule__side">
+        <p class="ra-label">Read this first</p>
+        <h2 id={`${anchor}-h`} class="ra-lrule__h">The {stateName(rule.state)} rule {preemptedCount === cells.length && cited.length === 1 ? 'lies over every entry on this page' : 'lies over the entries marked §'}</h2>
+        <p class="j-lrule__more"><a href={href.state(rule.state)}>Every {stateName(rule.state)} state rule</a></p>
+      </div>
+      <StateLayer rule={rule} effect={effect} id={anchor} headingLevel={3} tally={stateTally(rule)} />
+    </section>
+  ))}
+  {plain && (
+    <section class="j-plain" aria-label="State law">
+      <p class="ra-label">State law</p>
+      <p class="j-plain__text">{EFFECT_WORD[plain.effect]} for {useName.toLowerCase()} in {stateName(plain.state)}, checked {plain.checked_at}. The local statuses below are read as written. <a href={href.state(plain.state)}>Every {stateName(plain.state)} state rule</a></p>
+    </section>
+  )}
+
+  <nav class="ra-toc j-toc" aria-label="Districts on this page, by status">
+    <p class="ra-label">Contents, by local status</p>
+    <div class="j-toc__groups">
+      {groups.map((g) => (
+        <div class="j-toc__group">
+          <p class="j-toc__h"><a href={`#g-${g.s}`}><StatusMark status={g.s} /></a> <span class="ra-group__n">{g.list.length}</span></p>
+          <ul>{g.list.map((c) => <li><a href={`#${rowId(c.districtSlug)}`}><span class="ra-dhead__code j-code">{c.district_code}</span> {c.districtName}</a></li>)}</ul>
+        </div>
+      ))}
+      {withheld.length > 0 && (
+        <div class="j-toc__group">
+          <p class="j-toc__h"><a href="#g-withheld"><StatusMark status="withheld" /></a> <span class="ra-group__n">{withheld.length}</span></p>
+        </div>
+      )}
+    </div>
+  </nav>
+
+  {groups.map((g) => (
+    <section class="ra-group" aria-labelledby={`g-${g.s}`}>
+      <h2 class="ra-group__h" id={`g-${g.s}`}><StatusMark status={g.s} word={false} size={22} /> {HEADS[g.s]} <span class="ra-group__n">{g.list.length}</span></h2>
+      {g.list.map((c) => {
+        const ref = c.preemption ? anchorFor(c.preemption.state_rule_id) : undefined
+        return (
+          <div class="ra-row">
+            <Cell cell={c} variant="row" headingLevel={3} id={rowId(c.districtSlug)} heading={`${c.district_code} · ${c.districtName}`} stateMode="tag" stateRefId={ref} />
+            <a class="ra-row__more" href={href.district(jid, c.districtSlug)}>Every use class in {c.district_code}</a>
+          </div>
+        )
+      })}
+    </section>
+  ))}
+
+  {withheld.length > 0 && (
+    <section class="ra-group ra-group--withheld" aria-labelledby="g-withheld">
+      <h2 class="ra-group__h" id="g-withheld"><StatusMark status="withheld" word={false} size={22} /> Not published <span class="ra-group__n">{withheld.length}</span></h2>
+      <p class="ra-group__lede">These districts have no published answer for {useName.toLowerCase()}. A missing answer is not permission and not a prohibition.</p>
+      <div class="ra-wgrid">
+        {withheld.map((w) => <Withheld w={w} headingLevel={3} heading={`${w.district_code} · ${districtName(j, w.district_code)}`} />)}
+      </div>
+    </section>
+  )}
+</Layout>
