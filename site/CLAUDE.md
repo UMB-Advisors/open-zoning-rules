@@ -6,11 +6,11 @@ Commands (from `site/`, under Node 22, for example with `mise exec node@22 --` i
 
 ```sh
 pnpm install --frozen-lockfile
-pnpm build        # astro build, then copy the release downloads into dist/
+pnpm build        # astro build, copy the release downloads into dist/, then check-dist
 pnpm test         # vitest: loader, helpers, components, check-dist fixtures
 pnpm check        # astro check (TypeScript strict)
 pnpm verify       # check-dist fixture tests only
-pnpm check-dist   # whole-site check on dist/ (it joins pnpm build at integration)
+pnpm check-dist   # whole-site check on dist/ (also the last step of pnpm build)
 pnpm slugs        # regenerate src/data/slugs.json after a release adds districts
 ```
 

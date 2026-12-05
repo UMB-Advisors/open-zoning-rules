@@ -2,10 +2,10 @@
 // or duplicated, a cell page without the reliance notice, a broken internal link or anchor, a sitemap
 // that differs from the indexable pages, leaked internal data, a banned word in site-written text, and a
 // denylisted outbound host. It reads HTML with node-html-parser and checks entity-decoded text, never
-// raw bytes. It never scans dist/downloads/ (the release files themselves).
+// raw bytes. It never scans dist/downloads/ (the release files themselves), but links to them must resolve.
 //
 // Usage: node scripts/check-dist.mjs [distDir]   (default ./dist; release from OZR_RELEASE_DIR)
-// Not part of `pnpm build` until integration; `pnpm verify` runs its fixture tests.
+// Runs as the last step of `pnpm build`; `pnpm verify` runs its fixture tests.
 import { existsSync, readFileSync, readdirSync } from 'node:fs'
 import { join, relative, resolve, sep } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
@@ -60,8 +60,10 @@ export function checkDist({ distDir, releaseDir, slugsPath, site }) {
   // ---------- dist ----------
   const files = walk(distDir)
   const fileSet = new Set(files)
-  const html = files.filter((f) => f.endsWith('.html'))
-  const text = files.filter((f) => f.endsWith('.txt') || f.endsWith('.xml'))
+  // downloads/ counts as a link target but is never scanned.
+  const scanned = files.filter((f) => !f.startsWith('downloads/'))
+  const html = scanned.filter((f) => f.endsWith('.html'))
+  const text = scanned.filter((f) => f.endsWith('.txt') || f.endsWith('.xml'))
   /** @type {Map<string, import('node-html-parser').HTMLElement>} */
   const roots = new Map(html.map((f) => [f, parse(readFileSync(join(distDir, f), 'utf8'))]))
   const idsOf = new Map()
@@ -216,7 +218,8 @@ function walk(dir, base = dir, out = []) {
   for (const e of readdirSync(dir, { withFileTypes: true })) {
     const p = join(dir, e.name)
     const rel = relative(base, p).split(sep).join('/')
-    if (e.isDirectory()) { if (rel !== 'downloads') walk(p, base, out) } else out.push(rel)
+    if (e.isDirectory()) walk(p, base, out)
+    else out.push(rel)
   }
   return out
 }

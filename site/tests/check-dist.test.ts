@@ -142,6 +142,11 @@ describe('internal links', () => {
     f.edit('ai/index.html', (s) => s.replace('</main>', '<a href="/j/us-00001/d/pit-1#battery_storage">x</a></main>'))
     expect(f.checks()).toEqual(['links'])
   })
+  it('resolves a link to a release download, which it never scans', () => {
+    const f = fixture()
+    f.edit('ai/index.html', (s) => s.replace('</main>', '<a href="/downloads/v0.1.0/cells.json">cells.json</a></main>'))
+    expect(f.run()).toEqual([])
+  })
   it('fails on a trailing slash', () => {
     const f = fixture()
     f.edit('ai/index.html', (s) => s.replace('</main>', '<a href="/j/us-00001/">x</a></main>'))
