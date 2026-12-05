@@ -72,6 +72,13 @@ export function formatSourceDate(d: string | null | undefined): string {
   return !d || d === 'unknown' ? 'date unknown' : d
 }
 
+/** A cell's source date as shown: the source record's `source_date` from sources.json. A cell's own
+ *  `source.date` can be the fetch date (67 cells in v0.1.0), so it is used only when no record exists. */
+export function sourceDateOf(c: { source: { id: string; date: string | null } }): string {
+  const s = release().sources.find((x) => x.source_id === c.source.id)
+  return formatSourceDate(s ? s.source_date : c.source.date)
+}
+
 /** The stable public URL a cell has (PRD section 3), as citation text. Link it with href.cell(c). */
 export function citeAs(c: { jurisdiction_id: string; districtSlug: string; use_class: string }): string {
   return `zoning.umbadvisors.com${href.cell(c)}`

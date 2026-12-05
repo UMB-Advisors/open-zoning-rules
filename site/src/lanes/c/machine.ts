@@ -3,7 +3,7 @@
 // never rewrapped, so check-dist can match it verbatim.
 import { href } from '../../lib/href'
 import { release, unlistedRuleText, type Cell } from '../../lib/release'
-import { EFFECT_WORD, STATUS_WORD, formatSourceDate, placeName, sitemapPaths, stateName, useClassName, withheldGloss } from '../../lib/view'
+import { EFFECT_WORD, STATUS_WORD, placeName, sitemapPaths, sourceDateOf, stateName, useClassName, withheldGloss } from '../../lib/view'
 import { accuracy, ATTRIBUTION, num, releaseCounts } from './facts'
 
 const abs = href.absolute
@@ -101,7 +101,7 @@ function cellText(c: Cell): string[] {
   if (c.notes) out.push('Note:', c.notes)
   for (const a of c.pending) out.push(`Pending (${a.kind === 'moratorium' ? 'moratorium' : 'pending text amendment'}, ${a.status}${a.section ? `, ${a.section}` : ''}), ${a.source.url}:`, a.quote)
   for (const a of c.amendments) out.push(`Adopted amendment (${a.status}${a.section ? `, ${a.section}` : ''}):`, a.quote)
-  out.push(`Source: ${c.source.url} (${formatSourceDate(c.source.date)}). Checked ${c.checked_at}.`)
+  out.push(`Source: ${c.source.url} (${sourceDateOf(c)}). Checked ${c.checked_at}.`)
   out.push(`Cite as: ${abs(href.cell(c))}`, '')
   return out
 }

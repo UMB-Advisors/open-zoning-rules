@@ -173,3 +173,30 @@ green, `pnpm exec vitest run tests/review.test.ts -t "quotes the key for blank"`
  Test Files  1 passed (1)
       Tests  1 passed | 8 skipped (9)
 ```
+
+## 7. "Source date" shows the fetch date for 67 cells (Cell.astro:89, machine.ts)
+
+Test: `review.test.ts` "Fauquier BP utility_generation shows date unknown". Spot-check: all 67 differing cells carry the `fetched_at` day (2026-10-10) where sources.json has `source_date` "unknown". Fix: `sourceDateOf(c)` reads the sources.json record, falling back to the cell date only when no record exists; `Cell` and `llms-full.txt` use it.
+
+red, `pnpm exec vitest run tests/review.test.ts -t "Fauquier BP utility_generation"`:
+
+```
+   ↓ an amendment without dates or section renders (schema/amendment.schema.json makes both optional) > Cell renders the amendment with no TypeError, no dangling § and no "undefined"
+   × the source date comes from sources.json, never the fetch date a cell carries > Fauquier BP utility_generation shows "date unknown", as /source/us-51061-zo-art3 does 12ms
+     → expected '2026-10-10' to be 'date unknown' // Object.is equality
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+ FAIL  tests/review.test.ts > the source date comes from sources.json, never the fetch date a cell carries > Fauquier BP utility_generation shows "date unknown", as /source/us-51061-zo-art3 does
+AssertionError: expected '2026-10-10' to be 'date unknown' // Object.is equality
+Expected: "date unknown"
+Received: "2026-10-10"
+ Test Files  1 failed (1)
+      Tests  1 failed | 9 skipped (10)
+```
+
+green, `pnpm exec vitest run tests/review.test.ts -t "Fauquier BP utility_generation"`:
+
+```
+ ✓ tests/review.test.ts (10 tests | 9 skipped) 65ms
+ Test Files  1 passed (1)
+      Tests  1 passed | 9 skipped (10)
+```

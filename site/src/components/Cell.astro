@@ -5,7 +5,7 @@
 // scans site-written text. data-cell-key is carried only here, and check-dist counts it for coverage.
 import { href } from '../lib/href'
 import { unlistedRuleText, type Cell } from '../lib/release'
-import { STATUS_WORD, citeAs, docName, formatSourceDate, hasSourcePage, host, jurisdiction, tableKey } from '../lib/view'
+import { STATUS_WORD, citeAs, docName, hasSourcePage, host, jurisdiction, sourceDateOf, tableKey } from '../lib/view'
 import StatusMark from './StatusMark.astro'
 import StateLayer from './StateLayer.astro'
 interface Props {
@@ -87,7 +87,7 @@ if (c.code_status === 'unadopted_draft') labels.push('Unadopted draft code')
       <ol class="ra-chain" aria-label="Provenance">
         <li><span class="ra-num">1</span><span class="k">Section</span><span class="v">{ev.section}</span></li>
         <li><span class="ra-num">2</span><span class="k">Source</span><span class="v"><a href={c.source.url}>{docName(c.source.url)}</a> <span class="ra-host">{host(c.source.url)}</span>{hasSourcePage(c.source.id) && <> · <a href={href.source(c.source.id)}>every entry citing it</a></>}</span></li>
-        <li><span class="ra-num">3</span><span class="k">Source date</span><span class="v">{formatSourceDate(c.source.date)}</span></li>
+        <li><span class="ra-num">3</span><span class="k">Source date</span><span class="v">{sourceDateOf(c)}</span></li>
         <li><span class="ra-num">4</span><span class="k">Checked</span><span class="v">{c.checked_at}</span></li>
         <li><span class="ra-num">5</span><span class="k">Grade</span><span class="v">{g.grade}{g.causes.length ? ` · ${g.causes.length} cause${g.causes.length > 1 ? 's' : ''} above` : ' · no cap applies'}</span></li>
       </ol>

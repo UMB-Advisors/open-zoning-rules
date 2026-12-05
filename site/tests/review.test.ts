@@ -133,3 +133,17 @@ describe('Cell shows the table key for a blank table cell (symbol "")', () => {
     expect(html.querySelector('.ra-tkey [data-verbatim]')?.text).toBe(key.quote)
   })
 })
+
+describe('the source date comes from sources.json, never the fetch date a cell carries', () => {
+  it('Fauquier BP utility_generation shows "date unknown", as /source/us-51061-zo-art3 does', async () => {
+    const c = r.cells.find((x) => x.jurisdiction_id === 'us-51061' && x.district_code === 'BP' && x.use_class === 'utility_generation')!
+    expect(c.source.date).toBe('2026-10-10')
+    expect(r.sources.find((s) => s.source_id === c.source.id)!.source_date).toBe('unknown')
+    const html = await render(Cell, { cell: c, heading: 'h' })
+    const row = html.querySelectorAll('.ra-chain li').find((li) => li.text.includes('Source date'))!
+    expect(row.querySelector('.v')!.text).toBe('date unknown')
+    const { llmsFullTxt } = await import('../src/lanes/c/machine')
+    expect(llmsFullTxt()).toContain(`Source: ${c.source.url} (date unknown).`)
+    expect(llmsFullTxt()).not.toContain(`Source: ${c.source.url} (2026-10-10).`)
+  })
+})
