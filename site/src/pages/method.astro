@@ -27,7 +27,7 @@ const states = [...new Set(r.stateRules.map((s) => s.state))].sort()
 ---
 <Layout
   title="Method: how open-zoning-rules answers are made and graded"
-  description="How each zoning answer is extracted from the code, reviewed, graded and checked before it is published, what is held back and why, and how accurate the answers are measured to be."
+  description="How each zoning answer is extracted from the code, reviewed, graded and checked before it is published, what is held back and why, and how often the models agree."
   breadcrumbs={[{ name: 'Method', href: href.method() }]}
 >
   <div class="c-page">
@@ -147,7 +147,7 @@ const states = [...new Set(r.stateRules.map((s) => s.state))].sort()
       <h2 id="limits-h" class="c-h2">Limits</h2>
       <ul class="c-list">
         <li>Agreement between models is not agreement with the law. Models that read the same ambiguous passage the same wrong way agree, and nothing here catches it.</li>
-        <li>{(c.byPublishedGrade.A ?? 0) === 0 ? 'No answer in this release has been checked against its source by a person.' : `${num(c.byPublishedGrade.A ?? 0)} answers in this release have been checked against their source by a person.`}</li>
+        <li>{num(c.byPublishedGrade.A ?? 0)} answers in this release are grade A, the grade for an answer a person has checked against its source.</li>
         <li>An answer is per district. It says nothing about a specific parcel, its overlays, conditions of a rezoning, or what a planning department will decide.</li>
         <li>Codes change. Check the source date and the date the answer was last checked, which every answer shows.</li>
         <li>An amendment or moratorium in force is shown only where it has been recorded.</li>

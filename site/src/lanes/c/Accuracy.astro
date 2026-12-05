@@ -12,7 +12,7 @@ const alt = [a.disputed_share_counting_rejected, a.disputed_share_counting_rejec
 const altAbove = thr !== undefined && alt.every((v) => v !== null && v > thr)
 ---
 <section class="c-acc" id={id} aria-labelledby={`${id}-h`}>
-  <H id={`${id}-h`} class="c-h2">How accurate the answers are</H>
+  <H id={`${id}-h`} class="c-h2">How often the models agree</H>
   <dl class="ra-facts c-acc__facts">
     <div><dt>What is measured</dt><dd data-verbatim>{a.measure}</dd></div>
     <div><dt>Keys measured</dt><dd>{num(a.counts.universe)} district and use combinations, {num(a.counts.gold)} with a reference answer</dd></div>

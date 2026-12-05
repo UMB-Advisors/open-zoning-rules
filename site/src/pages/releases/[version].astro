@@ -63,7 +63,7 @@ const gradeA = c.byPublishedGrade.A ?? 0
         <div><dt>Amendments</dt><dd class="c-num">{c.amendments}</dd></div>
         <div><dt>Grades today</dt><dd class="c-num">{(['A', 'B', 'C'] as const).map((g) => `${num(c.byGrade[g] ?? 0)} ${g}`).join(', ')}</dd></div>
       </dl>
-      {gradeA === 0 && <p class="c-p c-note">No answer in this release is grade A: none has been checked against its source by a person.</p>}
+      {gradeA === 0 && <p class="c-p c-note">No answer in this release is grade A, the grade for an answer a person has checked against its source.</p>}
     </section>
 
     <section class="c-sec" id="files" aria-labelledby="files-h">
