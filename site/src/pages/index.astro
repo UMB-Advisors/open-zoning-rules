@@ -90,6 +90,10 @@ const READ_STEPS = [
       <h2 id="h-pick-title" class="h-pick__title">Pick a place, then a use</h2>
       <p class="h-pick__note">{pairs} of {places * uses.length} combinations have published answers so far. The number is how many zoning districts have one. A dash means nothing is published yet, which is not a yes and not a no.</p>
     </div>
+    <nav class="h-uses" aria-label="Every place for one use">
+      <span class="h-uses__label">Or start from a use:</span>
+      {uses.map((u) => <a href={href.use(u.id)}>{SHORT[u.id]}</a>)}
+    </nav>
     <div class="h-grid" role="table" aria-label="Published answers by place and use">
       <div class="h-row h-row--head" role="row">
         <span class="h-place" role="columnheader">Place</span>

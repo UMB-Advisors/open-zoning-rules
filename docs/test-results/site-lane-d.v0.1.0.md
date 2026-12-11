@@ -56,3 +56,18 @@ Vitest cannot measure layout, so a separate Playwright probe ran against `pnpm p
 | 390x844 at 3x | static | no overlap; state rule first; nothing hidden; no horizontal scroll |
 
 Output: `fix 1: no overlap in any frame`.
+
+## 2026-12-10: use links on phones
+
+The column headings that link to /use/<use> are hidden at 900px and below, so phones had no route to the use pages. New test: "offers every use page outside the column headings, which phones hide".
+
+Before the fix (`pnpm vitest run tests/lane-d.test.ts`):
+
+```
+   × home: the place x use index links > offers every use page outside the column headings, which phones hide 7ms
+AssertionError: expected [] to deeply equal [ '/use/battery_storage', …(6) ]
+- Expected
++ Received
+```
+
+After: 14 of 14 lane D tests pass; full gate 185 tests, check-dist passed, astro check 0 errors.

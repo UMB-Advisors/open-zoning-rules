@@ -146,7 +146,13 @@
 }
 @keyframes h-blink { 50% { opacity: 0; } }
 
+/* Phones hide the column headings, so the use pages get their own links there. */
+.h-uses { display: none; }
+
 @media (max-width: 900px) {
+  .h-uses { display: flex; flex-wrap: wrap; gap: 6px 8px; align-items: center; margin: 4px 0 14px; font-family: var(--mono); font-size: 14px; }
+  .h-uses__label { flex-basis: 100%; color: var(--ink-2); font-size: 13px; }
+  .h-uses a { display: inline-flex; align-items: center; min-height: 44px; padding: 0 10px; border: 1px solid var(--rule-2); color: var(--state); }
   .h-fold { grid-template-columns: 1fr; padding-top: 28px; gap: 20px; }
   .h-intro, .h-rely { grid-column: 1 / -1; }
   .h-pick__head, .h-what { grid-template-columns: 1fr; }

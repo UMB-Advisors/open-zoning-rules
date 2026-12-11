@@ -47,6 +47,12 @@ describe('home: the place x use index links', () => {
     }
   })
 
+  it('offers every use page outside the column headings, which phones hide', () => {
+    const want = r.useClasses.map((u) => href.use(u.id))
+    expect(hrefs('#pick .h-uses a').sort()).toEqual([...want].sort())
+    expect(page.querySelector('#pick .h-uses')?.closest('.h-row--head')).toBeFalsy()
+  })
+
   it('links every state header to its state page', () => {
     const want = [...new Set(r.jurisdictions.map((j) => j.state))].map((s) => href.state(s))
     expect(want).toHaveLength(3)
