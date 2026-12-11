@@ -1,0 +1,18 @@
+---
+// A withheld cell: visible as not published, with the plain-language reason only (never the gate id,
+// raw reasons or run id), and the addendum A fix 4 gloss with a link to /method.
+import { href } from '../lib/href'
+import type { WithheldCell } from '../lib/release'
+import { withheldGloss } from '../lib/view'
+import StatusMark from './StatusMark.astro'
+interface Props { w: WithheldCell; heading: string; sub?: string; id?: string; headingLevel?: 2 | 3 }
+const { w, heading, sub, id, headingLevel = 2 } = Astro.props
+const H: 'h2' | 'h3' = headingLevel === 3 ? 'h3' : 'h2'
+---
+<article class="ra-withheld" id={id}>
+  <H class="ra-withheld__title">{heading}</H>
+  {sub && <p class="ra-cell__sub">{sub}</p>}
+  <p class="ra-withheld__status"><StatusMark status="withheld" size={16} /></p>
+  <p class="ra-withheld__reason">{w.reason}</p>
+  <p class="ra-withheld__gloss">{withheldGloss} <a href={href.method()}>How the checks work</a></p>
+</article>

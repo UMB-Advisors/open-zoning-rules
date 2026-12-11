@@ -1,0 +1,269 @@
+---
+// The home page. Its fold answers three questions before any data: what this is, who it is for,
+// and where to start. Every count and name below comes from the pinned release.
+import { release } from '../lib/release'
+import Layout from '../components/Layout.astro'
+import Reliance from '../components/Reliance.astro'
+import { href } from '../lib/href'
+import StateLayer from '../components/StateLayer.astro'
+import StatusMark from '../components/StatusMark.astro'
+import { EFFECT_WORD, STATUS_WORD, citeAs, docName, formatSourceDate, host, placeName, roman } from '../lib/view'
+import { readEntry } from '../lanes/d/read'
+import './home.css'
+
+const r = release()
+const m = r.manifest
+const cells = r.cells
+
+// Short column labels. Copy only; the full class name and what it covers come from the release.
+const SHORT: Record<string, string> = {
+  datacenter: 'Data centers',
+  battery_storage: 'Battery storage',
+  utility_generation: 'Power plants',
+  warehouse_distribution: 'Warehouses',
+  heavy_industrial_hazmat: 'Heavy industry',
+  lp_gas: 'LP gas',
+  cannabis_cultivation_processing: 'Cannabis growing',
+}
+const ORDER = Object.keys(SHORT)
+const uses = [...r.useClasses].sort((a, b) => ORDER.indexOf(a.id) - ORDER.indexOf(b.id))
+
+const STATE_NAME: Record<string, string> = { FL: 'Florida', GA: 'Georgia', VA: 'Virginia' }
+const states = [...new Set(r.jurisdictions.map((j) => j.state))].sort()
+const listJoin = (xs: string[]) => (xs.length < 2 ? xs.join('') : `${xs.slice(0, -1).join(', ')} and ${xs.at(-1)}`)
+
+const rows = r.jurisdictions
+  .map((j) => {
+    const mine = cells.filter((c) => c.jurisdiction_id === j.jurisdiction_id)
+    return {
+      j,
+      total: mine.length,
+      slots: uses.map((u) => {
+        const n = new Set(mine.filter((c) => c.use_class === u.id).map((c) => c.district_code)).size
+        return { u, n, href: n ? href.jurisdictionUse(j.jurisdiction_id, u.id) : undefined }
+      }),
+    }
+  })
+  .sort((a, b) => a.j.state.localeCompare(b.j.state) || a.j.name.localeCompare(b.j.name))
+const places = r.jurisdictions.length
+const withData = rows.filter((x) => x.total > 0).length
+const pairs = rows.reduce((s, x) => s + x.slots.filter((t) => t.n > 0).length, 0)
+const named = ['datacenter', 'battery_storage', 'warehouse_distribution'].map((id) => SHORT[id].toLowerCase())
+
+// How to read an answer: one real cell, taken apart (addendum A signature moment, with fix 1). The
+// static markup is the reduced-motion and no-JS reading, state rule first; the script only stages it.
+const { cell: rc, j: rj, use: ru, key: rk, rule: rr, effect: re } = readEntry()
+const rg = rc.gradeView
+const rConds = rr.conditions?.length ?? 0
+const rFlags = [
+  rc.isStale && 'Stale',
+  rc.parcel_specific && 'Parcel-specific',
+  rc.code_status === 'unadopted_draft' && 'Unadopted draft code',
+].filter((x): x is string => Boolean(x))
+const READ_STEPS = [
+  rc.evidence.kind === 'table'
+    ? { t: 'The table row', d: `The row in ${rc.evidence.section} as the extractor read it, its cells separated by |. The row label and the column header each appear in the code as written.` }
+    : { t: 'The quote, verbatim', d: `The entry in ${rc.evidence.section}, exactly as it reads in the code.` },
+  { t: 'Its table and key', d: `Row, column and symbol${rc.evidence.symbol ? '' : ' (here the cell is blank)'}, with the table key quoted for what that symbol means.` },
+  { t: 'Where it comes from', d: 'Section, source document, the source date and when it was last checked.' },
+  { t: 'Local status and grade', d: `${STATUS_WORD[rc.status]}, as the local code is written, with grade ${rg.grade} and what ${rg.grade} means.` },
+  { t: 'State law, read first', d: `${EFFECT_WORD[re]}${rConds ? `, and the ${rConds} conditions that say which facilities the rule covers` : ''}. It is read before the local status and never covers it.` },
+]
+---
+<Layout title="open-zoning-rules: what local zoning says about industrial uses" description={`Free, open data on what local zoning codes say about ${uses.length} industrial uses, including data centers and battery storage, in ${places} places in ${listJoin(states.map((s) => STATE_NAME[s] ?? s))}. Every answer quotes the code with its source and a confidence grade.`}>
+  <section class="h-fold" aria-labelledby="h-title">
+    <div class="h-intro">
+      <p class="ra-kicker">Free, open data · release {m.version} · {m.licence}</p>
+      <h1 id="h-title" class="h-title">What does the local zoning code say about building a <em>data center</em> here?</h1>
+      <p class="h-lede">
+        open-zoning-rules records what local zoning codes say about {uses.length} kinds of industrial use, such as {listJoin(named)},
+        in {places} counties and towns in {listJoin(states.map((s) => STATE_NAME[s] ?? s))}. Every answer quotes the code
+        itself, with its section, its source and a confidence grade, and says first when a state law overrides the local rule.
+      </p>
+      <p class="h-who">For site selectors and developers, planners, attorneys, journalists, and anyone who needs the source, not a summary.</p>
+    </div>
+    <div class="h-rely"><Reliance compact /></div>
+  </section>
+
+  <section id="pick" class="h-pick" aria-labelledby="h-pick-title">
+    <div class="h-pick__head">
+      <h2 id="h-pick-title" class="h-pick__title">Pick a place, then a use</h2>
+      <p class="h-pick__note">{pairs} of {places * uses.length} combinations have published answers so far. The number is how many zoning districts have one. A dash means nothing is published yet, which is not a yes and not a no.</p>
+    </div>
+    <nav class="h-uses" aria-label="Every place for one use">
+      <span class="h-uses__label">Or start from a use:</span>
+      {uses.map((u) => <a href={href.use(u.id)}>{SHORT[u.id]}</a>)}
+    </nav>
+    <div class="h-grid" role="table" aria-label="Published answers by place and use">
+      <div class="h-row h-row--head" role="row">
+        <span class="h-place" role="columnheader">Place</span>
+        {uses.map((u) => <span class="h-slot" role="columnheader" title={u.covers}><a href={href.use(u.id)}>{SHORT[u.id]}</a></span>)}
+      </div>
+      {states.map((s) => (
+        <>
+          <div class="h-row h-row--state" role="row"><span class="h-state" role="rowheader"><a href={href.state(s)}>{STATE_NAME[s] ?? s}</a></span></div>
+          {rows.filter((x) => x.j.state === s).map((x) => (
+            <div class:list={['h-row', { 'h-row--empty': x.total === 0 }]} role="row">
+              <span class="h-place" role="rowheader"><a href={href.jurisdiction(x.j.jurisdiction_id)}>{placeName(x.j).replace(/, [A-Z]{2}$/, '')}</a>{x.total === 0 && <span class="h-none">No published answers yet</span>}</span>
+              {x.slots.map((t) => (
+                <span class:list={['h-slot', { 'h-slot--none': !t.n }]} role="cell">
+                  {t.n === 0 ? (
+                    <><span aria-hidden="true">–</span><span class="ra-vh">{SHORT[t.u.id]}: nothing published</span></>
+                  ) : (
+                    <a href={t.href}><span class="h-use">{SHORT[t.u.id]}</span> {t.n}<span class="h-unit"> districts</span></a>
+                  )}
+                </span>
+              ))}
+            </div>
+          ))}
+        </>
+      ))}
+    </div>
+    <p class="h-pick__foot">{withData} of {places} places have published answers.</p>
+  </section>
+
+  <section id="read" class="h-read" aria-labelledby="h-read-title" data-frame="5">
+    <div class="h-read__track">
+      <div class="h-read__stage">
+        <div class="h-read__rail">
+          <p class="ra-kicker ra-kicker--inv">One real answer, taken apart</p>
+          <h2 id="h-read-title" class="h-read__title">How to read an answer</h2>
+          <ol class="h-read__steps">
+            {READ_STEPS.map((s, i) => (
+              <li data-step={i + 1}><span class="ra-num">{roman(i)}</span><span><strong>{s.t}</strong><span class="h-read__d">{s.d}</span></span></li>
+            ))}
+          </ol>
+        </div>
+
+        <article class="ra-sheet h-read__sheet" aria-label={`Entry: ${ru.name}, district ${rc.district_code}, ${placeName(rj)}`}>
+          <header class="ra-sheet__head">
+            <span>{placeName(rj)}</span>
+            <span>District {rc.district_code} · {rc.districtName}</span>
+            <span>{ru.name}</span>
+          </header>
+
+          {/* Source order puts state law first. In the live sequence it fills its own column last (fix 1). */}
+          <div class="ra-sheet__state h-read__state">
+            <StateLayer rule={rr} effect={re} headingLevel={3} />
+          </div>
+
+          <div class="ra-sheet__quote h-read__quote">
+            <p class="ra-label">Evidence, verbatim</p>
+            <p class="ra-sheet__typed h-read__typed"><span class="ra-vh" data-verbatim>{rc.evidence.quote}</span><span class="h-read__typed-text" aria-hidden="true" data-verbatim data-full={rc.evidence.quote}>{rc.evidence.quote}</span><span class="h-read__caret" aria-hidden="true"></span></p>
+          </div>
+
+          <div class="ra-sheet__table h-read__table">
+            <table class="ra-frag">
+              <caption class="ra-label">§ {rc.evidence.section}, as tabled</caption>
+              <thead><tr><th scope="col">Use</th><th scope="col" data-verbatim>{rc.evidence.column_header}</th></tr></thead>
+              <tbody><tr><th scope="row" data-verbatim>{rc.evidence.row_label}</th><td><span class="ra-frag__blank">{rc.evidence.symbol ? <span data-verbatim>{rc.evidence.symbol}</span> : 'blank'}</span></td></tr></tbody>
+            </table>
+            <p class="ra-sheet__key"><span class="ra-label">Table key, § {rk.section}</span> <q data-verbatim>{rk.quote}</q></p>
+            {rc.notes && <p class="ra-sheet__note"><span class="ra-label">Note</span> <span data-verbatim>{rc.notes}</span></p>}
+          </div>
+
+          <ol class="ra-sheet__prov h-read__prov" aria-label="Provenance">
+            <li><span class="ra-num">1</span><span class="k">Section</span><span class="v">{rc.evidence.section}</span></li>
+            <li><span class="ra-num">2</span><span class="k">Source</span><span class="v"><a href={rc.source.url}>{docName(rc.source.url)}</a> · {host(rc.source.url)}</span></li>
+            <li><span class="ra-num">3</span><span class="k">Source date</span><span class="v">{formatSourceDate(rc.source.date)}</span></li>
+            <li><span class="ra-num">4</span><span class="k">Checked</span><span class="v">{rc.checked_at}</span></li>
+          </ol>
+
+          <div class="ra-sheet__verdict h-read__verdict">
+            <p class="ra-stamp h-read__stamp"><StatusMark status={rc.status} size={30} /></p>
+            <p class="ra-label h-read__as">Local status, as written</p>
+            {rFlags.length > 0 && <p>{rFlags.map((f) => <span class="ra-flag">{f}</span>)}</p>}
+            <div class="ra-sheet__grade h-read__grade">
+              <span class="ra-sheet__gl" aria-hidden="true">{rg.grade}</span>
+              <p><strong>Grade {rg.grade}{rg.grade === 'C' ? ', unconfirmed' : ''}.</strong> {rg.label}{rg.causes.length > 0 && <> {rg.causes.join(' ')}</>}</p>
+            </div>
+            <p class="h-read__cite"><span class="ra-label">Cite as</span> <a href={href.cell(rc)}>{citeAs(rc)}</a></p>
+          </div>
+        </article>
+      </div>
+    </div>
+    <p class="h-read__after">
+      The local table says <strong>{STATUS_WORD[rc.status].toLowerCase()}</strong>. The state rule narrows that only for the facilities {rConds > 0 ? 'its conditions describe' : 'it covers'}, so read the rule first, then the local status.
+      <a href={href.jurisdictionUse(rc.jurisdiction_id, rc.use_class)}>Read every {ru.name.toLowerCase()} answer in {rj.name}</a>
+    </p>
+  </section>
+
+  <section id="what" class="h-what" aria-labelledby="h-what-title">
+    <h2 id="h-what-title" class="h-what__title">What every answer shows</h2>
+    <ol class="h-what__list">
+      <li><strong>The local status</strong>, in words: permitted, conditional, prohibited, or not listed (and what “not listed” means in that place).</li>
+      <li><strong>The quote</strong> from the code that says so, word for word, with its section.</li>
+      <li><strong>The source</strong>, its date and when it was last checked.</li>
+      <li><strong>A confidence grade</strong> and the reason for it, such as two reviewers disagreeing.</li>
+      <li><strong>Any state law</strong> that overrides or caps the local rule, shown before the local status.</li>
+    </ol>
+  </section>
+</Layout>
+
+<script>
+  // How to read an answer, staged on scroll. The section is complete and in reading order without
+  // this script. It goes live only when motion is allowed, the window is wide and tall enough, and
+  // the staged sheet fits the screen; otherwise the static sheet stays, state rule first.
+  const sec = document.querySelector<HTMLElement>('#read')
+  const fits = window.matchMedia('(prefers-reduced-motion: no-preference) and (min-width: 1100px) and (min-height: 720px)')
+  if (sec) {
+    const track = sec.querySelector<HTMLElement>('.h-read__track')!
+    const stage = sec.querySelector<HTMLElement>('.h-read__stage')!
+    const typed = sec.querySelector<HTMLElement>('.h-read__typed-text')!
+    const full = typed.dataset.full ?? ''
+    const steps = [...sec.querySelectorAll<HTMLElement>('.h-read__steps li')]
+    const clamp = (x: number) => Math.min(1, Math.max(0, x))
+    let last = -1
+    let raf = 0
+    let timer = 0
+    let typedDone = false
+
+    // DESIGN.md: about 28ms per character, once, when the stage first shows.
+    const typeIn = () => {
+      if (typedDone || timer) return
+      let n = 0
+      timer = window.setInterval(() => {
+        n += 1
+        typed.textContent = full.slice(0, n)
+        if (n >= full.length) { window.clearInterval(timer); typedDone = true }
+      }, 28)
+    }
+    const tick = () => {
+      if (!sec.hasAttribute('data-live')) return
+      const b = track.getBoundingClientRect()
+      const run = Math.max(1, b.height - innerHeight)
+      const p = clamp(-b.top / run)
+      const frame = Math.min(5, Math.floor(p * 5) + 1)
+      if (b.top < innerHeight * 0.7) typeIn()
+      sec.style.setProperty('--t3', clamp((p - 0.4) / 0.16).toFixed(3))
+      sec.style.setProperty('--t5', clamp((p - 0.8) / 0.12).toFixed(3))
+      if (frame !== last) {
+        sec.dataset.frame = String(frame)
+        steps.forEach((li, i) => li.toggleAttribute('aria-current', i + 1 === frame))
+        last = frame
+      }
+    }
+    const stop = () => {
+      sec.removeAttribute('data-live')
+      sec.dataset.frame = '5'
+      steps.forEach((li) => li.removeAttribute('aria-current'))
+      window.clearInterval(timer)
+      timer = 0
+      typedDone = true
+      typed.textContent = full
+      last = -1
+    }
+    const start = () => {
+      if (!fits.matches) return stop()
+      sec.setAttribute('data-live', '')
+      // Fix 1 holds only if the whole staged sheet is on screen; when it is not, stay static.
+      if (stage.scrollHeight > stage.clientHeight + 1) return stop()
+      if (!typedDone && !timer) typed.textContent = ''
+      tick()
+    }
+    addEventListener('scroll', () => { cancelAnimationFrame(raf); raf = requestAnimationFrame(tick) }, { passive: true })
+    addEventListener('resize', () => { cancelAnimationFrame(raf); raf = requestAnimationFrame(start) })
+    fits.addEventListener('change', start)
+    start()
+  }
+</script>

@@ -1,0 +1,172 @@
+/* Home page: a plain-language fold, then the place-by-use index. Tokens from DESIGN.md. */
+
+.h-fold {
+  display: grid; gap: 28px var(--gut); grid-template-columns: repeat(12, minmax(0, 1fr));
+  max-width: var(--max); margin: 0 auto; padding: 36px var(--gut) 36px; align-items: end;
+}
+.h-intro { grid-column: 1 / span 8; display: grid; gap: 18px; }
+.h-rely { grid-column: 9 / span 4; }
+.h-title {
+  font-size: clamp(36px, 4vw, 60px); line-height: 1.04; letter-spacing: -0.022em; font-weight: 350;
+  max-width: 21ch; text-wrap: balance;
+}
+.h-title em { font-style: italic; }
+.h-lede { font-size: clamp(18px, 1.5vw, 21px); line-height: 1.5; max-width: 62ch; color: var(--ink); }
+.h-who { font-family: var(--mono); font-size: 13px; line-height: 1.55; color: var(--ink-2); max-width: 70ch; }
+
+.h-pick { max-width: var(--max); margin: 0 auto; padding: 8px var(--gut) 64px; }
+.h-pick__head {
+  display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 12px var(--gut);
+  border-top: 2px solid var(--ink); padding-top: 18px; margin-bottom: 14px; align-items: baseline;
+}
+.h-pick__title { grid-column: 1 / span 5; font-size: clamp(26px, 2.4vw, 34px); line-height: 1.1; letter-spacing: -0.01em; }
+.h-pick__note { grid-column: 6 / span 7; font-size: 16px; line-height: 1.45; color: var(--ink-2); }
+.h-pick__foot { margin-top: 14px !important; font-family: var(--mono); font-size: 12.5px; color: var(--ink-2); }
+
+.h-grid { font-family: var(--mono); font-size: 13px; }
+.h-row {
+  display: grid; grid-template-columns: minmax(200px, 1.6fr) repeat(7, minmax(0, 1fr));
+  border-bottom: 1px solid var(--rule); align-items: stretch;
+}
+.h-row > * { padding: 10px 10px; min-height: 44px; display: flex; align-items: center; }
+.h-row--head { border-bottom: 1px solid var(--ink); }
+.h-row--head > * {
+  font-size: 11.5px; letter-spacing: 0.06em; text-transform: uppercase; color: var(--ink-3); font-weight: 600;
+  align-items: end; line-height: 1.25;
+}
+.h-row--state { border-bottom: 1px solid var(--ink); background: var(--paper-2); }
+.h-state { grid-column: 1 / -1; font-size: 11.5px; letter-spacing: 0.08em; text-transform: uppercase; font-weight: 600; min-height: 32px !important; }
+.h-place { font-family: var(--serif); font-size: 18px; gap: 10px; flex-wrap: wrap; }
+.h-place a, .h-state a, .h-row--head a { display: inline-flex; align-items: center; min-height: 44px; }
+.h-state a { text-decoration: none; }
+.h-state a:hover { text-decoration: underline; }
+.h-row--head a { color: inherit; text-decoration: none; align-items: flex-end; }
+.h-row--head a:hover { text-decoration: underline; color: var(--ink); }
+.h-none { font-family: var(--mono); font-size: 12px; color: var(--ink-2); }
+.h-slot { font-variant-numeric: tabular-nums lining-nums; font-size: 15px; font-weight: 500; }
+.h-slot--none { color: var(--rule-2); }
+.h-slot a { display: inline-flex; align-items: center; min-height: 44px; gap: 0.3em; }
+.h-slot a { font-weight: 600; text-decoration: underline; color: var(--state); }
+.h-use, .h-unit { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.h-row:not(.h-row--head):not(.h-row--state):hover { background: rgba(23, 21, 15, 0.035); }
+
+.h-what { max-width: var(--max); margin: 0 auto; padding: 0 var(--gut) 72px; display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 12px var(--gut); }
+.h-what__title { grid-column: 1 / span 4; font-size: clamp(26px, 2.4vw, 34px); line-height: 1.1; border-top: 2px solid var(--ink); padding-top: 18px; }
+.h-what__list { grid-column: 5 / span 8; margin: 0; padding: 18px 0 0 1.2em; border-top: 1px solid var(--rule); display: grid; gap: 10px; font-size: 18px; line-height: 1.45; }
+.h-what__list strong { font-weight: 600; }
+
+/* How to read an answer: one real cell on the dark band. This static layout is what no-JS and
+   reduced-motion readers get: the full sheet, state rule first (register.css .ra-sheet areas). */
+.h-read { background: var(--ink); color: var(--on-ink); margin-bottom: 64px; }
+.h-read__stage {
+  display: grid; grid-template-columns: minmax(250px, 3fr) 9fr; gap: 28px 48px;
+  max-width: var(--max); margin: 0 auto; padding: 72px var(--gut) 40px; align-items: start;
+}
+.h-read__title { font-size: clamp(26px, 2.2vw, 34px); line-height: 1.08; margin: 10px 0 26px !important; letter-spacing: -0.01em; }
+.h-read__steps { list-style: none; margin: 0; padding: 0; display: grid; gap: 16px; }
+.h-read__steps li { display: grid; grid-template-columns: 2.4em 1fr; color: var(--on-ink); font-size: 15px; line-height: 1.4; }
+.h-read__steps .ra-num { color: var(--on-ink-2); padding-top: 2px; }
+.h-read__steps strong { font-weight: 500; display: block; font-size: 17px; }
+.h-read__d { color: var(--on-ink-2); font-size: 14.5px; display: block; }
+.h-read__caret { display: none; }
+.h-read__cite { font-family: var(--mono); font-size: 13px; overflow-wrap: anywhere; }
+.h-read__cite .ra-label { display: block; margin-bottom: 2px; }
+.h-read__cite a { display: inline-flex; align-items: center; min-height: 44px; }
+.h-read__after { max-width: var(--max); margin: 0 auto; padding: 8px var(--gut) 72px; color: var(--on-ink); font-size: 19px; line-height: 1.5; }
+.h-read__after strong { font-weight: 600; }
+.h-read__after a { display: flex; align-items: center; min-height: 44px; margin-top: 8px; font-family: var(--mono); font-size: 14px; color: var(--on-ink); }
+.h-read a:focus-visible { outline-color: var(--on-ink); }
+.h-read__sheet a:focus-visible { outline-color: var(--state); }
+
+/* The staged sequence. Only when motion is allowed and the window is wide and tall, and only once
+   the script has set data-live (it checks the staged sheet fits the screen). Addendum A fix 1: the
+   state sheet has its own column, reserved from frame I, so it never lies over the quote, the
+   table, the table key, the note, the provenance rows or the stamp. Nothing here moves out of flow. */
+@media (prefers-reduced-motion: no-preference) and (min-width: 1100px) and (min-height: 720px) {
+  .h-read[data-live] .h-read__track { height: 520vh; }
+  .h-read[data-live] .h-read__stage {
+    position: sticky; top: 0; height: 100vh; height: 100svh; overflow: hidden;
+    grid-template-columns: 1fr; grid-template-rows: auto minmax(0, 1fr); gap: 16px; padding-top: 22px; padding-bottom: 22px;
+  }
+  .h-read[data-live] .h-read__rail { display: grid; grid-template-columns: minmax(200px, 2fr) 10fr; gap: 0 32px; align-items: start; }
+  .h-read[data-live] .h-read__rail > .ra-kicker { grid-column: 1; }
+  .h-read[data-live] .h-read__title { grid-column: 1; margin: 6px 0 0 !important; font-size: 24px; }
+  .h-read[data-live] .h-read__steps { grid-column: 2; grid-row: 1 / span 2; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 18px; }
+  .h-read[data-live] .h-read__steps li { grid-template-columns: 1fr; align-content: start; font-size: 13px; color: #a39c8d; transition: color 0.24s ease-out; }
+  .h-read[data-live] .h-read__steps strong { font-size: 15px; }
+  .h-read[data-live] .h-read__steps .h-read__d { font-size: 13px; color: #a39c8d; transition: color 0.24s ease-out; }
+  .h-read[data-live] .h-read__steps li[aria-current] { color: var(--on-ink); }
+  .h-read[data-live] .h-read__steps li[aria-current] .h-read__d { color: var(--on-ink-2); }
+  .h-read[data-live] .h-read__steps li[aria-current] .ra-num { color: var(--on-ink); }
+
+  .h-read[data-live] .h-read__sheet {
+    grid-template-columns: minmax(0, 1.2fr) minmax(0, 0.8fr) minmax(0, 1.05fr);
+    grid-template-areas: 'head head head' 'quote verdict state' 'table verdict state' 'prov verdict state';
+    grid-template-rows: auto auto auto 1fr; align-content: start; gap: 16px 28px; padding: 22px 26px 24px; min-height: 0;
+  }
+  .h-read[data-live] .h-read__state { align-self: start; }
+  .h-read[data-live] .h-read__state .ra-state { padding: 14px 16px 16px; gap: 6px; }
+  .h-read[data-live] .h-read__state .ra-state__title { font-size: 19px; }
+  .h-read[data-live] .h-read__state .ra-state__text,
+  .h-read[data-live] .h-read__state .ra-state__covers-h,
+  .h-read[data-live] .h-read__state .ra-state__covers .ra-state__conds { font-size: 15px; }
+  .h-read[data-live] .h-read__state .ra-state__quote p { font-size: 15.5px; }
+  .h-read[data-live] .h-read__verdict { align-self: start; }
+
+  /* frame I: the quote types in at display size */
+  .h-read[data-live] .h-read__typed { transition: font-size 0.24s ease-out; }
+  .h-read[data-live][data-frame='1'] .h-read__typed { font-size: clamp(40px, 3.6vw, 60px); line-height: 1.04; letter-spacing: -0.02em; }
+  .h-read[data-live]:not([data-frame='1']) .h-read__typed { font-family: var(--mono); font-size: 17px; }
+  .h-read[data-live][data-frame='1'] .h-read__caret { display: inline-block; width: 2px; height: 0.95em; background: var(--rubric); vertical-align: -0.12em; margin-left: 2px; animation: h-blink 1s steps(1) infinite; }
+
+  /* each part keeps its space from frame I and only fades in, so nothing reflows over another */
+  .h-read[data-live] .h-read__table,
+  .h-read[data-live] .h-read__stamp,
+  .h-read[data-live] .h-read__as,
+  .h-read[data-live] .h-read__grade,
+  .h-read[data-live] .h-read__cite { opacity: 0; transform: translateY(12px); transition: opacity 0.24s ease-out, transform 0.24s ease-out; }
+  .h-read[data-live]:not([data-frame='1']) .h-read__table { opacity: 1; transform: none; }
+
+  /* frame III: provenance rows attach one by one, scrubbed */
+  .h-read[data-live] .h-read__prov li { opacity: clamp(0, calc(var(--t3, 0) * 4 - var(--i, 0)), 1); transform: translateX(calc((1 - clamp(0, calc(var(--t3, 0) * 4 - var(--i, 0)), 1)) * -18px)); }
+  .h-read[data-live] .h-read__prov li:nth-child(2) { --i: 1; }
+  .h-read[data-live] .h-read__prov li:nth-child(3) { --i: 2; }
+  .h-read[data-live] .h-read__prov li:nth-child(4) { --i: 3; }
+
+  /* frame IV: the stamp lands (180ms), then the grade */
+  .h-read[data-live] .h-read__stamp { transform: rotate(-9deg) scale(1.5); transition: opacity 0.18s cubic-bezier(.2,.7,.2,1), transform 0.18s cubic-bezier(.2,.7,.2,1); }
+  .h-read[data-live]:is([data-frame='4'], [data-frame='5']) .h-read__stamp { opacity: 1; transform: rotate(-2.5deg) scale(1); }
+  .h-read[data-live]:is([data-frame='4'], [data-frame='5']) :is(.h-read__as, .h-read__grade, .h-read__cite) { opacity: 1; transform: none; transition-delay: 0.15s; }
+
+  /* frame V: the state sheet slides into its own column, scrubbed to scroll */
+  .h-read[data-live] .h-read__state { opacity: var(--t5, 0); transform: translateX(calc((1 - var(--t5, 0)) * 32px)); }
+
+  /* a keyboard user who tabs into a part that has not shown yet sees it at once */
+  .h-read[data-live] :is(.h-read__table, .h-read__prov li, .h-read__cite, .h-read__state):focus-within { opacity: 1; transform: none; }
+}
+@keyframes h-blink { 50% { opacity: 0; } }
+
+/* Phones hide the column headings, so the use pages get their own links there. */
+.h-uses { display: none; }
+
+@media (max-width: 900px) {
+  .h-uses { display: flex; flex-wrap: wrap; gap: 6px 8px; align-items: center; margin: 4px 0 14px; font-family: var(--mono); font-size: 14px; }
+  .h-uses__label { flex-basis: 100%; color: var(--ink-2); font-size: 13px; }
+  .h-uses a { display: inline-flex; align-items: center; min-height: 44px; padding: 0 10px; border: 1px solid var(--rule-2); color: var(--state); }
+  .h-fold { grid-template-columns: 1fr; padding-top: 28px; gap: 20px; }
+  .h-intro, .h-rely { grid-column: 1 / -1; }
+  .h-pick__head, .h-what { grid-template-columns: 1fr; }
+  .h-pick__title, .h-pick__note, .h-what__title, .h-what__list { grid-column: 1 / -1; }
+  .h-row--head { display: none; }
+  .h-row { grid-template-columns: 1fr; padding: 10px 0; }
+  .h-row > * { padding: 0; min-height: 0; }
+  .h-row:not(.h-row--state) { display: flex; flex-wrap: wrap; gap: 6px 8px; }
+  .h-row--state { padding: 6px 8px; margin-top: 12px; }
+  .h-place { flex-basis: 100%; margin-bottom: 2px; }
+  .h-slot--none { display: none; }
+  .h-slot a { border: 1px solid var(--rule-2); padding: 0 10px; font-size: 14px; }
+  .h-use, .h-unit { position: static; width: auto; height: auto; overflow: visible; clip-path: none; }
+  .h-use { font-weight: 500; }
+  .h-unit { font-weight: 400; }
+  .h-read__stage { grid-template-columns: 1fr; padding: 48px var(--gut) 24px; }
+}

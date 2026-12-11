@@ -1,0 +1,79 @@
+---
+// /source/<id>: one cited source document, its date (or "date unknown") and every published cell that
+// cites it (PRD section 3). Only sources a published cell cites get a page (hasSourcePage).
+import Layout from '../../components/Layout.astro'
+import Reliance from '../../components/Reliance.astro'
+import StateLayer from '../../components/StateLayer.astro'
+import StatusMark from '../../components/StatusMark.astro'
+import { cellLabels, citedSourceIds, citingByUse, gradeText, preemptionOf, sourceRecord } from '../../lanes/b/view'
+import { href } from '../../lib/href'
+import { unlistedRuleText } from '../../lib/release'
+import { docName, formatSourceDate, host, jurisdiction, placeName } from '../../lib/view'
+import '../../styles/b.css'
+
+export function getStaticPaths() {
+  return citedSourceIds().map((id) => ({ params: { id } }))
+}
+
+const { id } = Astro.params as { id: string }
+const s = sourceRecord(id)
+const j = jurisdiction(s.jurisdiction_id)
+const groups = citingByUse(id)
+const cells = groups.flatMap((g) => g.cells)
+const doc = docName(s.url)
+const heading = `${placeName(j)} ${s.kind}`
+const drafts = cells.filter((c) => c.code_status === 'unadopted_draft').length
+const allDraft = drafts === cells.length
+const hasUnlisted = cells.some((c) => c.status === 'unlisted')
+---
+<Layout
+  title={`${heading}: zoning source ${id}`}
+  description={`A zoning source for ${placeName(j)} (${s.source_date && s.source_date !== 'unknown' ? `dated ${s.source_date}` : 'source date unknown'}) and the ${cells.length} published entries that cite it, each with its status and grade.`}
+  breadcrumbs={[{ name: j.name, href: href.jurisdiction(j.jurisdiction_id) }, { name: `Source ${id}`, href: href.source(id) }]}
+>
+  <section class="ra-lhead">
+    <div>
+      <p class="ra-kicker">Source · {s.kind}</p>
+      <h1 class="ra-lhead__title b-doc">{heading}</h1>
+      <p class="b-id"><span class="ra-label">Source</span> {id}</p>
+      <dl class="b-facts">
+        <div><dt>Jurisdiction</dt><dd><a href={href.jurisdiction(j.jurisdiction_id)}>{placeName(j)}</a></dd></div>
+        <div><dt>Document</dt><dd><a href={s.url}>{doc}</a> <span class="ra-host">{host(s.url)}</span></dd></div>
+        <div><dt>Source date</dt><dd data-source-date>{formatSourceDate(s.source_date)}</dd></div>
+        <div><dt>Cited by</dt><dd>{cells.length} published {cells.length === 1 ? 'entry' : 'entries'}</dd></div>
+      </dl>
+      {drafts > 0 && <p class="b-note"><span class="ra-flag">Unadopted draft code</span> {allDraft ? 'Every entry' : `${drafts} of the entries`} citing this source {allDraft ? 'rests' : 'rest'} on a draft code that has not been adopted, so the grade is capped at C.</p>}
+      {hasUnlisted && <p class="b-note">{unlistedRuleText(j.unlisted_rule)}</p>}
+    </div>
+    <Reliance compact />
+  </section>
+
+  {groups.length > 1 && (
+    <nav class="ra-toc" aria-labelledby="toc-h">
+      <p class="ra-label" id="toc-h">Contents</p>
+      <ol>
+        {groups.map((g) => <li><a href={`#${g.use}`}><span class="ra-toc__name">{g.name}</span><span class="ra-toc__lead"></span><span class="ra-toc__val"><span class="ra-toc__grade">{g.cells.length}</span></span></a></li>)}
+      </ol>
+    </nav>
+  )}
+
+  {groups.map((g) => (
+    <section class="b-sec" aria-labelledby={g.use}>
+      <h2 class="ra-group__h" id={g.use}><a href={href.use(g.use)}>{g.name}</a> <span class="ra-group__n">{g.cells.length}</span></h2>
+      <ol class="b-rows">
+        {g.cells.map((c) => {
+          const p = preemptionOf(c)
+          return (
+            <li class="b-row" data-entry={`${c.jurisdiction_id}/${c.districtSlug}/${c.use_class}`}>
+              <a class="b-entry" href={href.cell(c)}>{c.district_code} · {c.districtName}</a>
+              {p && <StateLayer rule={p.rule} effect={p.effect} mode="tag" />}
+              <span class="b-row__status">{p && <span class="b-row__under">Local status, as written</span>} <StatusMark status={c.status} /></span>
+              <span class="b-row__grade">{gradeText(c.gradeView)}</span>
+              {cellLabels(c).map((l) => <span class="ra-flag">{l}</span>)}
+            </li>
+          )
+        })}
+      </ol>
+    </section>
+  ))}
+</Layout>

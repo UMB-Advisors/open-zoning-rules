@@ -1,0 +1,67 @@
+---
+// /ai: for AI systems and other machine readers. What to read, the crawling policy (addendum A,
+// decision 2: search and training bots allowed), and how to carry an answer without overstating it.
+import Layout from '../components/Layout.astro'
+import { href } from '../lib/href'
+import { release } from '../lib/release'
+import { withheldGloss } from '../lib/view'
+import { ATTRIBUTION, TRAINING_BOTS } from '../lanes/c/facts'
+import '../styles/c.css'
+
+const m = release().manifest
+const files = [
+  { h: href.llms(), name: 'llms.txt', what: 'A short index of this site: every place, use and answer page, with what each holds.' },
+  { h: href.llmsFull(), name: 'llms-full.txt', what: 'Every published answer as plain text: status, grade and its cause, any state rule first, the quote, the source and the citable URL.' },
+  { h: href.sitemap(), name: 'sitemap.xml', what: 'Every indexable page.' },
+  { h: href.robots(), name: 'robots.txt', what: 'The crawling policy below.' },
+  { h: href.download('cells.json', m.version), name: 'cells.json', what: `Release ${m.version}'s answers as JSON. Every other file, with its hash, is on the release page.` },
+]
+---
+<Layout
+  title="For AI and machine readers: open-zoning-rules"
+  description="Machine-readable files for open-zoning-rules, the crawling policy for search and AI crawlers, and how to cite and carry an answer."
+  breadcrumbs={[{ name: 'For AI and machine readers', href: href.ai() }]}
+>
+  <div class="c-page">
+    <header class="c-head">
+      <p class="ra-kicker">For AI and machine readers</p>
+      <h1 class="c-h1">Read it, cite it, keep the caveats</h1>
+      <p class="c-lede">
+        Search engines, AI crawlers and AI training are welcome here. The data is {m.licence}. What matters is that an answer
+        reaches its reader with its grade, its source and the notice that comes with it.
+      </p>
+    </header>
+
+    <section class="c-sec" aria-labelledby="files-h">
+      <h2 id="files-h" class="c-h2">Files</h2>
+      <ul class="c-files c-files--plain">
+        {files.map((f) => (
+          <li><a class="c-files__name" href={f.h}>{f.name}</a><span class="c-files__what">{f.what}</span></li>
+        ))}
+      </ul>
+      <p class="c-p">All downloads, with sha256 hashes: <a href={`${href.release(m.version)}#files`}>release {m.version}</a>.</p>
+    </section>
+
+    <section class="c-sec" aria-labelledby="crawl-h">
+      <h2 id="crawl-h" class="c-h2">Crawling</h2>
+      <p class="c-p">
+        Every crawler may read every page. These AI training crawlers are named in robots.txt and allowed:
+      </p>
+      <ul class="c-hosts">{TRAINING_BOTS.map((b) => <li>{b}</li>)}</ul>
+    </section>
+
+    <section class="c-sec" aria-labelledby="carry-h">
+      <h2 id="carry-h" class="c-h2">When you use an answer</h2>
+      <ol class="c-steps c-steps--num">
+        <li><p class="c-p"><strong>Show any state rule first.</strong> Where state law overrides or caps the local rule, a local “prohibited” may not apply as written.</p></li>
+        <li><p class="c-p"><strong>Keep the grade and its cause.</strong> Grade C means unconfirmed.</p></li>
+        <li><p class="c-p"><strong>Keep the source and its date</strong>, and the date the answer was last checked.</p></li>
+        <li><p class="c-p"><strong>Do not read “not published” as yes or no.</strong> {withheldGloss}</p></li>
+        <li><p class="c-p"><strong>Cite the answer’s URL and the release</strong> (“release {m.version}”), and credit the data as “{ATTRIBUTION}”.</p></li>
+        <li><p class="c-p"><strong>Carry the reliance notice</strong>, word for word:</p>
+          <blockquote class="c-quote"><p data-verbatim>{m.reliance_notice}</p></blockquote>
+        </li>
+      </ol>
+    </section>
+  </div>
+</Layout>

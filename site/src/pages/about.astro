@@ -1,0 +1,86 @@
+---
+// /about: what the dataset is, who it is for, who maintains it, the licences and the sources policy.
+// The only page besides the footer that names the maintainer (PRD section 8, decision 2).
+import Layout from '../components/Layout.astro'
+import Reliance from '../components/Reliance.astro'
+import { href } from '../lib/href'
+import { release } from '../lib/release'
+import { placeName, stateName, useClassName } from '../lib/view'
+import { ATTRIBUTION, licenceUrl, num, releaseCounts } from '../lanes/c/facts'
+import '../styles/c.css'
+
+const r = release()
+const m = r.manifest
+const c = releaseCounts()
+const states = [...new Set(r.jurisdictions.map((j) => j.state))].sort()
+const places = [...r.jurisdictions].sort((a, b) => a.state.localeCompare(b.state) || a.name.localeCompare(b.name))
+---
+<Layout
+  title="About open-zoning-rules"
+  description="An open dataset of what local zoning codes say about industrial-scale uses such as data centers and battery storage, quoted from the code itself. Who it is for, who maintains it, and the licences."
+  breadcrumbs={[{ name: 'About', href: href.about() }]}
+>
+  <div class="c-page">
+    <header class="c-head">
+      <p class="ra-kicker">About</p>
+      <h1 class="c-h1">An open record of what zoning codes say</h1>
+      <p class="c-lede">
+        open-zoning-rules is an open dataset of local zoning use rules for industrial-scale facility types. For each jurisdiction,
+        zoning district and use class it records a status, the exact quote from the code, its section, the primary-source link,
+        the source date and a confidence grade.
+      </p>
+    </header>
+    <div class="c-rely"><Reliance compact /></div>
+
+    <section class="c-sec" aria-labelledby="scope-h">
+      <h2 id="scope-h" class="c-h2">What it covers</h2>
+      <p class="c-p">
+        Release {m.version} covers {c.useClasses} use classes in {c.jurisdictions} jurisdictions in {states.map(stateName).join(', ')}:
+        {num(c.published)} published answers over {num(c.districts)} zoning districts.
+      </p>
+      <div class="c-cols">
+        <div>
+          <h3 class="c-h3">Use classes</h3>
+          <ul class="c-list">{r.useClasses.map((u) => <li><a href={href.use(u.id)}>{useClassName(u.id)}</a></li>)}</ul>
+        </div>
+        <div>
+          <h3 class="c-h3">Jurisdictions</h3>
+          <ul class="c-list">{places.map((j) => <li><a href={href.jurisdiction(j.jurisdiction_id)}>{placeName(j)}</a></li>)}</ul>
+        </div>
+      </div>
+    </section>
+
+    <section class="c-sec" aria-labelledby="who-h">
+      <h2 id="who-h" class="c-h2">Who it is for</h2>
+      <ul class="c-list">
+        <li>Developers and site selectors for data centers, battery storage, warehouses, LP-gas and cannabis: the status per district, the quote, the source, and how sure the answer is.</li>
+        <li>Planners, attorneys and journalists: a stable URL to cite for every answer, the source and its date, and the change history.</li>
+        <li>Data users: the downloads with their hashes, the release format, the licence and the attribution line, on the <a href={href.release(m.version)}>release page</a>.</li>
+        <li>Anyone who finds a wrong answer: <a href={href.corrections()}>how to send a correction</a>.</li>
+      </ul>
+    </section>
+
+    <section class="c-sec" aria-labelledby="maint-h">
+      <h2 id="maint-h" class="c-h2">Who maintains it</h2>
+      <p class="c-p">Maintained by UMB Advisors. The data is credited to its contributors: “{ATTRIBUTION}”.</p>
+    </section>
+
+    <section class="c-sec" aria-labelledby="lic-h">
+      <h2 id="lic-h" class="c-h2">Licences</h2>
+      <dl class="ra-facts">
+        <div><dt>Data</dt><dd><a href={licenceUrl()}>{m.licence}</a>. Credit it as “{ATTRIBUTION}”.</dd></div>
+        <div><dt>Code</dt><dd>Apache-2.0</dd></div>
+        <div><dt>Warranty</dt><dd>None. The data is published as is.</dd></div>
+      </dl>
+    </section>
+
+    <section class="c-sec" id="sources" aria-labelledby="sources-h">
+      <h2 id="sources-h" class="c-h2">Sources policy</h2>
+      <p class="c-p">
+        Only primary sources are accepted: the jurisdiction’s own website and GIS. These third-party hosts are never a source,
+        subdomains included:
+      </p>
+      <ul class="c-hosts">{m.denylist.map((h) => <li data-verbatim>{h}</li>)}</ul>
+    </section>
+  </div>
+</Layout>

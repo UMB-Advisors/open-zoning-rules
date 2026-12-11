@@ -1,0 +1,20 @@
+# open-zoning-rules. Search crawlers and AI training crawlers are welcome.
+User-agent: *
+Allow: /
+
+User-agent: GPTBot
+Allow: /
+
+User-agent: ClaudeBot
+Allow: /
+
+User-agent: CCBot
+Allow: /
+
+User-agent: PerplexityBot
+Allow: /
+
+User-agent: Google-Extended
+Allow: /
+
+Sitemap: https://zoning.umbadvisors.com/sitemap.xml

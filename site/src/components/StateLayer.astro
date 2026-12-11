@@ -1,0 +1,67 @@
+---
+// The state-law layer. It is always rendered before the local status it lies over. Release text
+// (citation, quote, conditions) carries data-verbatim. It never renders a link without a target.
+import { href } from '../lib/href'
+import { PREEMPTION_TEXT, type PreemptionEffect, type StateRule } from '../lib/release'
+import { EFFECT_WORD, roman } from '../lib/view'
+interface Props {
+  rule: StateRule; effect: PreemptionEffect
+  /** full: text, citation, quote, "The rule covers only this" and the conditions, and the tally.
+   *  ref: text and citation, conditions run in, with a link to the full block above (refId).
+   *  tag: one short linked tag (addendum A fix 3), to refId when given, else to the state page. */
+  mode?: 'full' | 'ref' | 'tag'; refId?: string; id?: string; headingLevel?: 2 | 3 | 4
+  /** Borrowing C: a per-state tally, shown with the conditions in full mode. */
+  tally?: string
+}
+const { rule, effect, mode = 'full', refId, id, headingLevel = 3, tally } = Astro.props
+const H: 'h2' | 'h3' | 'h4' = headingLevel === 2 ? 'h2' : headingLevel === 4 ? 'h4' : 'h3'
+const n = rule.conditions?.length ?? 0
+const setbacks = rule.setbacks ?? []
+const Tag = mode === 'full' ? 'section' : 'div'
+const tagHref = refId ? `#${refId}` : href.state(rule.state)
+---
+{mode === 'tag' ? (
+  <p class="ra-state ra-state--tag" id={id}>
+    <a href={tagHref}><span class="ra-state__seal" aria-hidden="true">§</span> {EFFECT_WORD[effect]}<span class="ra-vh">: state law, read first</span></a>
+  </p>
+) : (
+  <Tag class:list={['ra-state', `ra-state--${mode}`]} id={id} aria-label={mode === 'full' ? `State law: ${EFFECT_WORD[effect]}` : undefined}>
+    <p class="ra-state__kicker"><span class="ra-state__seal" aria-hidden="true">§</span> State law, read first <span class="ra-state__effect">{EFFECT_WORD[effect]}</span></p>
+    {mode === 'full' && <H class="ra-state__title"><span data-verbatim>{rule.citation ?? EFFECT_WORD[effect]}</span></H>}
+    <p class="ra-state__text">{PREEMPTION_TEXT[effect]}</p>
+    {mode === 'ref' && (rule.citation || (n > 0 && refId)) && (
+      <p class="ra-state__cite">
+        {rule.citation && (rule.url ? <a href={rule.url} data-verbatim>{rule.citation}</a> : <span data-verbatim>{rule.citation}</span>)}
+        {n > 0 && refId && <>{rule.citation && ' · '}<a href={`#${refId}`}>the rule in full above</a></>}
+      </p>
+    )}
+    {mode === 'ref' && n > 0 && (
+      <p class="ra-state__condrun"><span class="ra-label">The rule covers only this</span> {rule.conditions!.map((c, i) => <>{i > 0 && ' '}<span class="ra-num">({roman(i)})</span><span data-verbatim>{c}</span></>)}</p>
+    )}
+    {mode === 'full' && (
+      <>
+        {rule.quote && <blockquote class="ra-state__quote"><p data-verbatim>{rule.quote}</p></blockquote>}
+        {(rule.citation || rule.checked_at) && (
+          <p class="ra-state__src">
+            {rule.citation && (rule.url ? <a href={rule.url} data-verbatim>{rule.citation}</a> : <span data-verbatim>{rule.citation}</span>)}
+            {rule.checked_at && <>{rule.citation && ' · '}checked {rule.checked_at}</>}
+          </p>
+        )}
+        {(n > 0 || setbacks.length > 0 || tally) && (
+          <div class="ra-state__covers">
+            <p class="ra-state__covers-h">The rule covers only this</p>
+            {n > 0 && (
+              <ol class="ra-state__conds" aria-label="Conditions of the state rule">
+                {rule.conditions!.map((c, i) => <li><span class="ra-num">{roman(i)}</span><span data-verbatim>{c}</span></li>)}
+              </ol>
+            )}
+            {setbacks.length > 0 && (
+              <p class="ra-state__setbacks"><span class="ra-label">Setbacks</span> {setbacks.map((s, i) => <>{i > 0 && '; '}{`${s.value.toLocaleString('en-US')} ${s.unit} from `}<span data-verbatim>{s.from}</span></>)}</p>
+            )}
+            {tally && <p class="ra-state__tally">{tally}</p>}
+          </div>
+        )}
+      </>
+    )}
+  </Tag>
+)}

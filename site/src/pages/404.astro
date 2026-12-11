@@ -1,0 +1,22 @@
+---
+// 404: served by the Worker for any path with no page. Never indexed, never in the sitemap.
+import Layout from '../components/Layout.astro'
+import { href } from '../lib/href'
+import { release } from '../lib/release'
+import '../styles/c.css'
+---
+<Layout title="No page here: open-zoning-rules" description="This address has no page on open-zoning-rules." noindex>
+  <div class="c-page c-404">
+    <header class="c-head">
+      <p class="ra-kicker">Not found</p>
+      <h1 class="c-h1">No page at this address</h1>
+      <p class="c-lede">The address may be mistyped, or it may name a district, use or source that has no published answer.</p>
+    </header>
+    <ul class="c-list c-404__go">
+      <li><a href={href.home()}>Start from the home page</a></li>
+      <li><a href={href.pick()}>Pick a place and a use</a></li>
+      <li><a href={href.release(release().manifest.version)}>The current release and its downloads</a></li>
+      <li><a href={href.method()}>How the answers are made</a></li>
+    </ul>
+  </div>
+</Layout>

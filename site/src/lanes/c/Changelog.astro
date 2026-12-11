@@ -1,0 +1,31 @@
+---
+// The changelog (PRD section 3, release pages). One entry per release, newest first. A new release adds
+// its entry here in the same PR that bumps RELEASE_VERSION.
+import { release } from '../../lib/release'
+import { num, releaseCounts } from './facts'
+interface Props { id?: string }
+const { id = 'changelog' } = Astro.props
+const m = release().manifest
+const c = releaseCounts()
+const entries = [
+  {
+    version: m.version, date: m.published,
+    items: [
+      'First release.',
+      `${num(c.published)} published answers and ${num(c.withheld)} not published, over ${num(c.districts)} zoning districts in ${c.jurisdictions} jurisdictions and ${c.useClasses} use classes.`,
+      `${c.stateRules} state rules and ${c.amendments} amendment records.`,
+    ],
+  },
+]
+---
+<section class="c-log" id={id} aria-labelledby={`${id}-h`}>
+  <h2 id={`${id}-h`} class="c-h2">Changelog</h2>
+  <ol class="c-log__list">
+    {entries.map((e) => (
+      <li>
+        <p class="c-log__v"><span class="c-mono">{e.version}</span> <span class="c-log__d">{e.date}</span></p>
+        <ul>{e.items.map((x) => <li>{x}</li>)}</ul>
+      </li>
+    ))}
+  </ol>
+</section>
